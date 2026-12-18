@@ -218,10 +218,10 @@ body.fiche .tiles-soft{filter:none}
  </div>
 
  <div id="legend" aria-label="Légende">
-  <span><i class="sw t"></i>Taxi</span>
-  <span><i class="sw t2"></i>Taxi sans Grenette</span>
-  <span><i class="sw v"></i>VTC</span>
-  <span><i class="sw v2"></i>VTC par le tunnel</span>
+  <span><i class="sw t"></i>Taxi 1 : le plus court</span>
+  <span><i class="sw t2"></i>Taxi 2 : sans Grenette</span>
+  <span><i class="sw v"></i>VTC 1 : le plus court</span>
+  <span><i class="sw v2"></i>VTC 2 : le plus rapide</span>
   <span><i class="sw z"></i>ZTL</span>
   <span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="#fff" stroke="#d52b1e" stroke-width="2.6"/></svg>Interdit VTC</span>
  </div>
@@ -260,13 +260,13 @@ body.fiche .tiles-soft{filter:none}
    <button type="button" class="ghost" id="print">Imprimer ou PDF</button>
    <button type="button" class="ghost" id="png">Image PNG</button>
   </div>
-  <p class="note" id="fnote" hidden>Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » sans la rue Grenette (sens ouest → est) pendant l'arrêté, et sans la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires, sauf si le VTC y prend ou y dépose un client. Temps : rues dégagées × circulation moyenne de l'heure à Lyon (TomTom Traffic Index 2025), sauf réglage contraire. CO2 = distance × facteur d'émission (estimation).</p>
+  <p class="note" id="fnote" hidden>Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » sans la rue Grenette (sens ouest → est) pendant l'arrêté, et sans la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires, sauf si le VTC y prend ou y dépose un client. Quatre trajets : Taxi 1 et VTC 1 les plus courts, Taxi 2 le plus court sans la rue Grenette, VTC 2 le plus rapide. Temps : rues dégagées × circulation moyenne de l'heure à Lyon (TomTom Traffic Index 2025), sauf réglage contraire. CO2 = distance × facteur d'émission (estimation).</p>
  </div>
 </section>
 
 <section data-tab="liste" hidden>
  <h2>Plusieurs trajets d'un coup</h2>
- <p class="hint">Une ligne par trajet : <code>départ;arrivée;date heure</code>. La date peut s'écrire <code>2026-12-18 01:05</code> ou <code>18/12/2026 01:05</code>. Sans date, l'outil reprend celle de l'onglet Trajet. Les calculs prennent environ 3 secondes par trajet, pour respecter les serveurs publics.</p>
+ <p class="hint">Une ligne par trajet : <code>départ;arrivée;date heure</code>. La date peut s'écrire <code>2026-12-18 01:05</code> ou <code>18/12/2026 01:05</code>. Sans date, l'outil reprend celle de l'onglet Trajet. Les calculs prennent environ 8 secondes par trajet, pour respecter les serveurs publics.</p>
  <label class="lbl" for="csv">Trajets</label>
  <textarea id="csv">depart;arrivee;date_heure
 23 quai Romain Rolland, 69005 Lyon;102 cours Lafayette, 69003 Lyon;19/12/2026 19:15
@@ -299,7 +299,8 @@ Place Saint-Jean, 69005 Lyon;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15
   <ul>
    <li><b>Distance</b> : longueur de l'itinéraire calculé.</li>
    <li><b>Temps</b> : Valhalla calcule d'abord le temps rues dégagées. Par défaut, l'outil l'allonge ensuite selon la <b>circulation moyenne à Lyon</b> au jour et à l'heure choisis : taux de congestion du TomTom Traffic Index 2025 (ville de Lyon, grille « Driving patterns », par exemple +95 % le jeudi à 17 h, +51 % le samedi à 19 h 15, +4 % la nuit). Les jours fériés suivent la colonne du dimanche. C'est une moyenne annuelle pour toute la ville, appliquée de la même façon au taxi et au VTC : l'écart grandit donc avec le détour, sans tenir compte des bouchons propres à une rue. Avec une clé HERE (onglet Réglages), l'outil utilise à la place le trafic prévu pour la date exacte. Le réglage « sans trafic » donne les temps rues vides.</li>
-   <li><b>Variantes</b> : pour un trajet, l'outil calcule aussi l'itinéraire du taxi sans la rue Grenette (en jaune clair) et celui du VTC forcé par le tunnel de la Croix-Rousse (en bleu ciel), avec les mêmes règles et la même circulation. Le résultat principal compare toujours l'itinéraire le plus rapide de chacun.</li>
+   <li><b>Quatre trajets</b> : <b>Taxi 1</b>, le plus court en distance (rue Grenette et ZTL permises) ; <b>Taxi 2</b>, le plus court sans la rue Grenette (ZTL permise) ; <b>VTC 1</b>, le plus court en respectant les interdictions ; <b>VTC 2</b>, le plus rapide, même s'il est plus long. L'écart principal compare Taxi 1 et VTC 1, les deux trajets les plus directs.</li>
+   <li><b>Rues de la ZTL</b> : OpenStreetMap décrit encore les rues de la ZTL comme réservées aux titulaires d'une autorisation, sans exception pour les taxis, comme au temps de la ZTL permanente. Le moteur Valhalla n'y fait donc passer personne. Pour les taxis (toujours autorisés) et pour les VTC quand la ZTL est inactive, l'outil demande aussi le chemin au moteur OSRM (FOSSGIS), qui accepte ces rues mais pas les rues piétonnes ni la rue Grenette, puis fait calculer distance et temps par Valhalla sur ce chemin exact, pour garder les mêmes vitesses.</li>
    <li><b>Écart selon l'heure</b> : pour la date choisie, l'outil recalcule l'écart pour chaque heure de la journée avec la même règle de circulation, en tenant compte des heures où la ZTL est active.</li>
    <li><b>CO2</b> : distance × 200 g/km par défaut (véhicule thermique, valeur modifiable). C'est une <b>estimation</b>, pas une mesure.</li>
    <li><b>Écart</b> : VTC − taxi ; pourcentage = écart ÷ valeur taxi.</li>
@@ -450,8 +451,6 @@ function grenetteBoxes(eastboundOnlyWays,includeTwoWay){
    const m=[(a.lon+b.lon)/2,(a.lat+b.lat)/2],dl=0.000035,dn=0.00005;out.push([[m[0]-dn,m[1]-dl],[m[0]+dn,m[1]-dl],[m[0]+dn,m[1]+dl],[m[0]-dn,m[1]+dl],[m[0]-dn,m[1]-dl]].map(c=>[+c[0].toFixed(6),+c[1].toFixed(6)]))}}
  return out;
 }
-// Tunnel routier de la Croix-Rousse (OSM, 18/12/2026) : entrée et sortie de chaque tube, [lat, lon]
-const TUNNEL_CR={versEst:[[45.77441,4.81433],[45.77264,4.83681]],versOuest:[[45.77270,4.83682],[45.77447,4.81434]]};
 // toute la rue Grenette, dans les deux sens (variante taxi sans la rue Grenette)
 function allGrenetteBoxes(){const out=[];for(const w of OSM.grenette){const g=w.geometry;for(let i=0;i<g.length-1;i++){const a=g[i],b=g[i+1];if(turf.distance([a.lon,a.lat],[b.lon,b.lat],{units:'kilometers'})*1000<15)continue;
  const m=[(a.lon+b.lon)/2,(a.lat+b.lat)/2],dl=0.000035,dn=0.00005;out.push([[m[0]-dn,m[1]-dl],[m[0]+dn,m[1]-dl],[m[0]+dn,m[1]+dl],[m[0]-dn,m[1]+dl],[m[0]-dn,m[1]-dl]].map(c=>[+c[0].toFixed(6),+c[1].toFixed(6)]))}}return out}
@@ -481,13 +480,29 @@ function dec6(s){let i=0,la=0,lo=0;const o=[];while(i<s.length){for(let k=0;k<2;
 const FT='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function flexDec(s){let i=0;const un=()=>{let r=0,sh=0,v;do{v=FT.indexOf(s[i++]);r+=(v&31)*2**sh;sh+=5}while(v&32);return r};const sg=()=>{const u=un();return u%2?-(u+1)/2:u/2};un();const h=un();const p=10**(h&15),td=(h>>4)&7;let la=0,lo=0;const o=[];while(i<s.length){la+=sg();lo+=sg();if(td)sg();o.push([la/p,lo/p])}return o}
 
+// OpenStreetMap décrit encore les rues de la ZTL comme réservées aux « permis » (motor_vehicle=permit), sans exception taxi :
+// Valhalla n'y fait donc passer ni taxi ni voiture. OSRM (FOSSGIS) les accepte : on lui demande le chemin, puis Valhalla
+// calcule la distance et le temps sur ce chemin exact (trace_route), pour garder les mêmes vitesses que les autres trajets.
+const OSRM='https://routing.openstreetmap.de/routed-car';
+async function osrmShortest(a,b){await throttle('osrm',1100);
+ const r=await fetch(`${OSRM}/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=polyline6&steps=false&alternatives=3`);const j=await r.json().catch(()=>({}));
+ if(!j.routes||!j.routes.length)throw new Error('OSRM : aucun itinéraire');const R=j.routes.reduce((m,x)=>x.distance<m.distance?x:m);return{shape:R.geometry,km:R.distance/1000}}
+async function traceRoute(kind,shape,kmRef){const costing=kind==='taxi'?'taxi':'auto';
+ const body={encoded_polyline:shape,shape_match:'map_snap',costing,costing_options:{[costing]:{ignore_access:true}},units:'kilometers',language:'fr-FR'};
+ await throttle('val',1100);const r=await fetch(VAL+'/trace_route',{method:'POST',body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.trip)throw new Error('trace : '+(j.error||r.status));const leg=j.trip.legs[0];const streets=[];
+ for(const m of leg.maneuvers||[])for(const n of (m.street_names||m.begin_street_names||[]))if(streets[streets.length-1]!==n)streets.push(n);
+ const km=j.trip.summary.length;if(kmRef&&Math.abs(km-kmRef)/kmRef>0.1)throw new Error('trace incohérente');
+ return{km,min:j.trip.summary.time/60,coords:dec6(leg.shape),streets,traffic:false,viaZTL:true}}
 // Valhalla public : 100 sommets au plus pour l'ensemble des zones exclues. On simplifie les grands polygones (ZTL) de quelques mètres si besoin.
 function fitBudget(polys,max){const n=a=>a.reduce((s,p)=>s+p.length,0);if(n(polys)<=max)return polys;
  const small=polys.filter(p=>p.length<=5),big=polys.filter(p=>p.length>5);let out=big,tol=0.00003;
  while(tol<0.003){out=big.map(r=>turf.simplify(turf.polygon([r]),{tolerance:tol,highQuality:true}).geometry.coordinates[0]);if(small.length*5+n(out)<=max)break;tol*=1.4}
  return [...small,...out]}
-async function valhalla(kind,a,b,dt,polys,via=[]){
- const body={locations:[{lat:a.lat,lon:a.lon},...via.map(v=>({lat:v[0],lon:v[1],type:'through'})),{lat:b.lat,lon:b.lon}],costing:kind==='taxi'?'taxi':'auto',units:'kilometers',language:'fr-FR',date_time:{type:1,value:dt}};
+async function valhalla(kind,a,b,dt,polys,o={}){
+ const costing=kind==='taxi'?'taxi':'auto';
+ const body={locations:[{lat:a.lat,lon:a.lon},...(o.via||[]).map(v=>({lat:v[0],lon:v[1],type:'through'})),{lat:b.lat,lon:b.lon}],costing,units:'kilometers',language:'fr-FR',date_time:{type:1,value:dt}};
+ if(o.shortest)body.costing_options={[costing]:{shortest:true}};
  if(polys&&polys.length)body.exclude_polygons=fitBudget(polys,100);
  await throttle('val',1100);
  let r;try{r=await fetch(VAL+'/route?json='+encodeURIComponent(JSON.stringify(body)))}catch(e){throw new Error('serveur Valhalla injoignable ('+e.message+')')}
@@ -497,10 +512,10 @@ async function valhalla(kind,a,b,dt,polys,via=[]){
  for(const m of leg.maneuvers||[])for(const n of (m.street_names||m.begin_street_names||[]))if(streets[streets.length-1]!==n)streets.push(n);
  return{km:j.trip.summary.length,min:j.trip.summary.time/60,coords:dec6(leg.shape),streets,traffic:false};
 }
-async function here(kind,a,b,dt,polys){
+async function here(kind,a,b,dt,polys,o={}){
  const key=$('#herekey').value.trim();if(!key)throw new Error('clé HERE manquante (onglet Paramètres)');
  const d=parseLocal(dt),off=-d.getTimezoneOffset(),tz=(off>=0?'+':'-')+pad(Math.floor(Math.abs(off)/60))+':'+pad(Math.abs(off)%60);
- const q=new URLSearchParams({transportMode:kind==='taxi'?'taxi':'car',origin:a.lat+','+a.lon,destination:b.lat+','+b.lon,return:'polyline,summary,actions,instructions',lang:'fr-FR',departureTime:dt+':00'+tz,apiKey:key});
+ const q=new URLSearchParams({transportMode:kind==='taxi'?'taxi':'car',origin:a.lat+','+a.lon,destination:b.lat+','+b.lon,return:'polyline,summary,actions,instructions',lang:'fr-FR',departureTime:dt+':00'+tz,routingMode:o.shortest?'short':'fast',apiKey:key});
  if(polys&&polys.length){const areas=polys.map(r=>{let pts=r,tol=0.00002;while(pts.length>21&&tol<0.01){pts=turf.simplify(turf.polygon([r]),{tolerance:tol,highQuality:true}).geometry.coordinates[0];tol*=1.5}return 'polygon:'+pts.slice(0,-1).map(c=>(+c[1]).toFixed(6)+','+(+c[0]).toFixed(6)).join(';')});q.set('avoid[areas]',areas.join('|'))}
  await throttle('here',300);
  let r;try{r=await fetch('https://router.hereapi.com/v8/routes?'+q.toString())}catch(e){throw new Error('HERE injoignable ('+e.message+')')}const j=await r.json().catch(()=>({}));
@@ -518,34 +533,39 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
  const d=parseLocal(dt);if(!d)throw new Error('date/heure invalide');
  say('Recherche des adresses…');const a=await geocode(depQ);const b=await geocode(arrQ);
  const r=rules(a,b,d);const id=engineId();const eng=id==='here'?here:valhalla;
- say('Calcul de l\'itinéraire taxi…');const taxi=await eng('taxi',a,b,dt,[]);
- say('Calcul de l\'itinéraire VTC…');
- const polys=[...r.grenetteBoxes,...r.ztlRings];let vtc,fallback=false;
- try{vtc=await eng('vtc',a,b,dt,polys)}catch(e){if(!polys.length)throw e;vtc=await eng('vtc',a,b,dt,r.grenetteBoxes);fallback=true}
- let cong=null,profile=null,alts=null;
- if(opts.alts&&id!=='here'){
-  alts={};say('Calcul des variantes…');
-  try{alts.taxi=await valhalla('taxi',a,b,dt,allGrenetteBoxes())}catch(e){alts.taxi=null}
-  const tun=b.lon>=a.lon?TUNNEL_CR.versEst:TUNNEL_CR.versOuest;
-  try{alts.vtc=await valhalla('vtc',a,b,dt,polys,tun)}catch(e){try{alts.vtc=await valhalla('vtc',a,b,dt,r.grenetteBoxes,tun)}catch(e2){alts.vtc=null}}
- }
+ const polys=[...r.grenetteBoxes,...r.ztlRings];let fallback=false;
+ const shorter=(x,y)=>!x?y:!y?x:(y.km<x.km-0.01?y:x);
+ // Taxi 1 : le plus court (rue Grenette et ZTL permises). Taxi 2 : le plus court sans la rue Grenette (ZTL permise).
+ say('Taxi : trajet le plus court…');let T1=await eng('taxi',a,b,dt,[],{shortest:true});
+ let T2=null;try{T2=await eng('taxi',a,b,dt,allGrenetteBoxes(),{shortest:true})}catch(e){}
+ let Z=null;
+ if(id!=='here'){try{say('Passage par les rues de la ZTL…');const o=await osrmShortest(a,b);Z=await traceRoute('taxi',o.shape,o.km)}catch(e){Z=null}}
+ if(Z){T1=shorter(T1,Z);T2=shorter(T2,Z)}
+ // VTC 1 : le plus court en respectant les interdictions. VTC 2 : le plus rapide.
+ const vtcRoute=async o=>{try{return await eng('vtc',a,b,dt,polys,o)}catch(e){if(!r.ztlRings.length)throw e;fallback=true;return await eng('vtc',a,b,dt,r.grenetteBoxes,o)}};
+ say('VTC : trajet le plus court…');let V1=await vtcRoute({shortest:true});
+ say('VTC : trajet le plus rapide…');let V2=await vtcRoute({});
+ const ZV=Z?{...Z}:null;
+ if(ZV&&!r.ztlExcl){V1=shorter(V1,ZV);if(ZV.min<V2.min)V2=ZV}
+ let cong=null,profile=null;
  if(id!=='here'){
-  const all=[taxi,vtc,...(alts?[alts.taxi,alts.vtc]:[])].filter(Boolean);for(const R of all)R.min0=R.min;
+  const all=[...new Set([T1,T2,V1,V2,Z,ZV].filter(Boolean))];for(const R of all)R.min0=R.min;
   if(id==='estime'){cong=congestion(d);for(const R of all){R.min=R.min0*(1+cong);R.traffic='estime'}}
   if(opts.profile){
-   // écart heure par heure, le même jour : temps sans trafic × circulation moyenne de chaque heure ; la ZTL change l'itinéraire VTC selon l'heure
+   // écart heure par heure, le même jour, entre taxi 1 et VTC 1 ; la ZTL change le trajet VTC selon l'heure
    const hourDate=hh=>hh===d.getHours()?d:new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,30);
    const needZ=hh=>ztlActive(hourDate(hh))&&!r.aIn&&!r.bIn;
    const cur=r.ztlExcl&&!fallback;let other=null;
    if([...Array(24).keys()].some(hh=>needZ(hh)!==cur)){
     say('Calcul de l\'écart selon l\'heure…');
-    try{other=cur?await valhalla('vtc',a,b,dt,r.grenetteBoxes):await valhalla('vtc',a,b,dt,[...r.grenetteBoxes,...ztlRings()])}catch(e){other=null}
-    if(other)other.min0=other.min}
-   profile=[...Array(24).keys()].map(hh=>{const z=needZ(hh);const V=(z===cur)?vtc:(other||vtc);const c=id==='estime'?congestion(hourDate(hh)):0;
-    return{h:hh,ztl:z,c,t:taxi.min0*(1+c),v:V.min0*(1+c)}})}
+    try{other=cur?await valhalla('vtc',a,b,dt,r.grenetteBoxes,{shortest:true}):await valhalla('vtc',a,b,dt,[...r.grenetteBoxes,...ztlRings()],{shortest:true})}catch(e){other=null}
+    if(other)other.min0=other.min;
+    if(cur&&ZV){other=shorter(other,ZV)}}
+   profile=[...Array(24).keys()].map(hh=>{const z=needZ(hh);const V=(z===cur)?V1:(other||V1);const c=id==='estime'?congestion(hourDate(hh)):0;
+    return{h:hh,ztl:z,c,t:T1.min0*(1+c),v:V.min0*(1+c)}})}
  }
  const engLabel=id==='here'?'HERE (trafic prévu à l\'heure de départ)':id==='estime'?`Valhalla + circulation moyenne TomTom 2025 (+${Math.round(cong*100)} % à cette heure)`:'Valhalla (sans trafic)';
- return{depQ,arrQ,dt,d,a,b,r,taxi,vtc,alts,fallback,cong,profile,engId:id,eng:engLabel,at:new Date(),co2:+$('#co2').value||200};
+ return{depQ,arrQ,dt,d,a,b,r,taxi:T1,vtc:V1,alts:{taxi:T2,vtc:V2},fallback,cong,profile,engId:id,eng:engLabel,at:new Date(),co2:+$('#co2').value||200};
 }
 const co2kg=(km,g)=>km*g/1000;
 const usesGrenette=x=>x.streets.some(s=>/grenette/i.test(s));
@@ -581,10 +601,10 @@ const pinIcon=L.divIcon({className:'',html:'<svg width="30" height="38" viewBox=
 function drawResult(x){gR.clearLayers();gE.clearLayers();
  for(const p of x.r.ztlRings)L.polygon(p.map(c=>[c[1],c[0]]),{stroke:false,fillColor:'#6b4fd0',fillOpacity:.16}).bindTooltip('Interdit au VTC en transit à cette heure',{sticky:true}).addTo(gE);
  const line=(c,col,edge,w)=>{L.polyline(c,{color:edge,weight:w+4,opacity:.95,lineCap:'round',lineJoin:'round'}).addTo(gR);return L.polyline(c,{color:col,weight:w,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(gR)};
- if(x.alts&&x.alts.taxi)line(x.alts.taxi.coords,'#ffe48a','#c9a43a',5).bindTooltip(`Taxi sans la rue Grenette : ${fmt(x.alts.taxi.min,0)} min, ${fmt(x.alts.taxi.km,1)} km`,{sticky:true});
- if(x.alts&&x.alts.vtc)line(x.alts.vtc.coords,'#8fd3f7','#3c93c8',5).bindTooltip(`VTC par le tunnel de la Croix-Rousse : ${fmt(x.alts.vtc.min,0)} min, ${fmt(x.alts.vtc.km,1)} km`,{sticky:true});
- const t=line(x.taxi.coords,'#f2b300','#8a6400',7);t.bindTooltip(`Taxi : ${fmt(x.taxi.min,0)} min, ${fmt(x.taxi.km,1)} km`,{sticky:true});
- const v=line(x.vtc.coords,'#1e5bd8','#0e3a91',5);v.bindTooltip(`VTC : ${fmt(x.vtc.min,0)} min, ${fmt(x.vtc.km,1)} km`,{sticky:true});
+ if(x.alts&&x.alts.taxi)line(x.alts.taxi.coords,'#ffe48a','#c9a43a',5).bindTooltip(`Taxi 2, le plus court sans la rue Grenette : ${fmt(x.alts.taxi.min,0)} min, ${fmt(x.alts.taxi.km,1)} km`,{sticky:true});
+ if(x.alts&&x.alts.vtc)line(x.alts.vtc.coords,'#8fd3f7','#3c93c8',5).bindTooltip(`VTC 2, le plus rapide : ${fmt(x.alts.vtc.min,0)} min, ${fmt(x.alts.vtc.km,1)} km`,{sticky:true});
+ const t=line(x.taxi.coords,'#f2b300','#8a6400',7);t.bindTooltip(`Taxi 1, le plus court : ${fmt(x.taxi.min,0)} min, ${fmt(x.taxi.km,1)} km`,{sticky:true});
+ const v=line(x.vtc.coords,'#1e5bd8','#0e3a91',5);v.bindTooltip(`VTC 1, le plus court : ${fmt(x.vtc.min,0)} min, ${fmt(x.vtc.km,1)} km`,{sticky:true});
  L.circleMarker([x.a.lat,x.a.lon],{radius:7,color:'#1c2230',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip('Départ',{permanent:true,direction:'top',offset:[0,-8],className:'pin-label'}).addTo(gR);
  L.marker([x.b.lat,x.b.lon],{icon:pinIcon,keyboard:false}).bindTooltip('Arrivée',{permanent:true,direction:'top',offset:[0,-36],className:'pin-label'}).addTo(gR);
  LASTB=t.getBounds().extend(v.getBounds());if(x.alts)for(const R of [x.alts.taxi,x.alts.vtc])if(R)LASTB.extend(L.polyline(R.coords).getBounds());map.fitBounds(LASTB,fitPad());
@@ -608,13 +628,13 @@ function renderResult(x){
  $('#res').innerHTML=`
  <div class="verdict">
   <div class="plaque ${big<=0?'flat':''}" aria-hidden="true"><b class="num">${big>0?'+':''}${big}</b><span>min</span></div>
-  <div><p class="vt">${big>0?`${big} minute${big>1?'s':''} de plus pour le VTC`:big<0?'Le VTC n\'est pas plus long ici':'Aucun écart de temps'}</p>
-  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'} ${T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}</p></div>
+  <div><p class="vt">${big>0?`${big} minute${big>1?'s':''} de plus pour le VTC, par le plus court`:big<0?'Le VTC n\'est pas plus long ici':'Aucun écart de temps'}</p>
+  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'} ${T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}${x.alts&&x.alts.vtc&&Math.abs(x.alts.vtc.km-V.km)>0.05?` Par son trajet le plus rapide (VTC 2), le VTC met ${sgn(x.alts.vtc.min-T.min,0)} min de plus que le taxi 1, pour ${fmt(x.alts.vtc.km,1)} km.`:''}</p></div>
  </div>
  <ul class="routes">
-  <li class="rt taxi"><span class="badge">TAXI</span><div class="rn">Taxi<small>${usesGrenette(T)?'par la rue Grenette':'itinéraire le plus rapide'}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
+  <li class="rt taxi"><span class="badge">1</span><div class="rn">Taxi 1<small>le plus court${T.viaZTL?', par les rues de la ZTL':usesGrenette(T)?', par la rue Grenette':''}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
   ${altRow(x,'taxi')}
-  <li class="rt vtc"><span class="badge">VTC</span><div class="rn">VTC<small>${r.ztlExcl?'contourne la ZTL':r.decree&&r.grenetteBoxes.length?'sans la rue Grenette':'itinéraire le plus rapide'}</small></div><div class="rm"><b class="num">${fmt(V.min,0)} min</b><span class="num">${fmt(V.km,1)} km</span></div></li>
+  <li class="rt vtc"><span class="badge">1</span><div class="rn">VTC 1<small>le plus court${V.viaZTL?', par les rues de la ZTL (ouverte à cette heure)':r.ztlExcl?', en contournant la ZTL':', sans la rue Grenette'}</small></div><div class="rm"><b class="num">${fmt(V.min,0)} min</b><span class="num">${fmt(V.km,1)} km</span></div></li>
  ${altRow(x,'vtc')}
  </ul>
  <div class="dist" aria-label="Distances comparées">
@@ -632,11 +652,11 @@ ${profHTML(x)}
 }
 
 function altRow(x,k){const A=x.alts&&x.alts[k];if(!x.alts)return '';const main=k==='taxi'?x.taxi:x.vtc;
- const name=k==='taxi'?'Taxi sans la rue Grenette':'VTC par le tunnel de la Croix-Rousse';
- if(!A)return `<li class="rt alt ${k}"><span class="badge">BIS</span><div class="rn">${name}<small>variante non calculable</small></div><div class="rm"></div></li>`;
- const same=Math.abs(A.km-main.km)<0.05;const dm=A.min-main.min;
- const sub=same?'même trajet que ci-dessus':`${sgn(dm,0)} min par rapport ${k==='taxi'?'au taxi':'au VTC'} le plus rapide`;
- return `<li class="rt alt ${k}"><span class="badge">BIS</span><div class="rn">${name}<small>${sub}</small></div><div class="rm"><b class="num">${fmt(A.min,0)} min</b><span class="num">${fmt(A.km,1)} km</span></div></li>`}
+ const name=k==='taxi'?'Taxi 2':'VTC 2',what=k==='taxi'?'le plus court sans la rue Grenette':'le plus rapide';
+ if(!A)return `<li class="rt alt ${k}"><span class="badge">2</span><div class="rn">${name}<small>${what} : non calculable</small></div><div class="rm"></div></li>`;
+ const same=Math.abs(A.km-main.km)<0.05;
+ const sub=same?`${what}, même trajet que ${name.replace('2','1')}`:`${what}${A.viaZTL?', par les rues de la ZTL':''} : ${sgn(A.min-main.min,0)} min, ${sgn(A.km-main.km,1)} km par rapport à ${name.replace('2','1')}`;
+ return `<li class="rt alt ${k}"><span class="badge">2</span><div class="rn">${name}<small>${sub}</small></div><div class="rm"><b class="num">${fmt(A.min,0)} min</b><span class="num">${fmt(A.km,1)} km</span></div></li>`}
 function profHTML(x){const P=x.profile;if(!P)return '';
  const g=P.map(p=>p.v-p.t),mx=Math.max(1,...g),hc=x.d.getHours(),best=g.indexOf(Math.max(...g));
  const lab=x.engId==='estime'?'avec la circulation moyenne de chaque heure':'sans trafic';
@@ -667,7 +687,7 @@ document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{setPick(pickF
 map.on('click',e=>{if(!pickFor)return;$('#'+pickFor).value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);setPick(null);$('#st1').textContent='Point placé.'});
 $('#swap').onclick=()=>{const a=$('#dep').value;$('#dep').value=$('#arr').value;$('#arr').value=a};
 $('#f1').onsubmit=async e=>{e.preventDefault();const st=$('#st1');$('#go').disabled=true;$('#go').textContent='Calcul en cours…';
- try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m,{profile:true,alts:true});renderResult(x);st.textContent='';ls.set('last',{dep:$('#dep').value,arr:$('#arr').value,dt:$('#dt').value})}
+ try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m,{profile:true});renderResult(x);st.textContent='';ls.set('last',{dep:$('#dep').value,arr:$('#arr').value,dt:$('#dt').value})}
  catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}finally{$('#go').disabled=false;$('#go').textContent='Comparer les itinéraires'}};
 
 /* ---------- Fiche : impression et image ---------- */
