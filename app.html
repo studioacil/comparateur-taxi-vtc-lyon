@@ -88,6 +88,16 @@ section[data-tab] h3{font-size:15px;margin:22px 0 6px;font-weight:700}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 
+/* ---------- Choix du calcul ---------- */
+.engine{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.engine>span{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.engine label{position:relative;display:block;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px 8px 34px;cursor:pointer;background:#fff}
+.engine label:has(input:checked){border-color:var(--ink);background:var(--wash)}
+.engine label:has(input:disabled){opacity:.55;cursor:not-allowed}
+.engine input{position:absolute;left:11px;top:11px;margin:0;accent-color:var(--ink)}
+.engine b{display:block;font-size:14px}
+.engine small{display:block;font-size:12px;color:var(--mute)}
+
 /* ---------- Résultat ---------- */
 #fiche{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
 .empty{color:var(--mute);font-size:14px}
@@ -234,9 +244,7 @@ body.fiche .tiles-soft{filter:none}
   </header>
   <nav id="tabs" role="tablist" aria-label="Sections">
    <button role="tab" data-t="trajet" aria-selected="true">Trajet</button>
-   <button role="tab" data-t="liste" aria-selected="false">Liste</button>
    <button role="tab" data-t="methode" aria-selected="false">Méthode</button>
-   <button role="tab" data-t="params" aria-selected="false">Réglages</button>
   </nav>
   <div class="pscroll">
 
@@ -249,6 +257,11 @@ body.fiche .tiles-soft{filter:none}
    <button type="button" class="ic" id="swap" title="Inverser départ et arrivée"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v13M2.5 6.5 6 3l3.5 3.5M14 17V4M10.5 13.5 14 17l3.5-3.5"/></svg></button>
   </div>
   <div class="when"><label for="dt">Départ le</label><input id="dt" type="datetime-local" value="2026-12-19T19:15"></div>
+  <div class="engine" role="radiogroup" aria-label="Calcul des temps de trajet">
+   <span>Calcul du temps</span>
+   <label><input type="radio" name="eng" value="estime" checked><b>Circulation moyenne</b><small>TomTom, toutes dates</small></label>
+   <label id="lgoogle"><input type="radio" name="eng" value="google"><b>Trafic prévu</b><small id="gsub">Google, dates à venir</small></label>
+  </div>
   <div id="ctx" class="chips"></div>
   <button class="primary" id="go" type="submit">Comparer les itinéraires</button>
   <div class="status" id="st1" role="status"></div>
@@ -260,122 +273,64 @@ body.fiche .tiles-soft{filter:none}
    <button type="button" class="ghost" id="print">Imprimer ou PDF</button>
    <button type="button" class="ghost" id="png">Image PNG</button>
   </div>
-  <p class="note" id="fnote" hidden>Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » sans la rue Grenette (sens ouest → est) pendant l'arrêté, et sans la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires, sauf si le VTC y prend ou y dépose un client. Quatre trajets : Taxi 1 et VTC 1 les plus courts, Taxi 2 le plus court sans la rue Grenette, VTC 2 le plus rapide. Temps : rues dégagées × circulation moyenne de l'heure à Lyon (TomTom Traffic Index 2025), sauf réglage contraire. CO2 = distance × facteur d'émission (estimation).</p>
+  <p class="note" id="fnote" hidden>Méthode : quatre trajets calculés avec Valhalla et OSRM sur les données OpenStreetMap. Taxi 1 et VTC 1 : les plus courts ; Taxi 2 : le plus court sans la rue Grenette ; VTC 2 : le plus rapide. Le VTC respecte l'arrêté rue Grenette n° 47000-2026-07 et la ZTL de la Presqu'île (arrêté n° 2026-ZTL-003, périmètre officiel de la Métropole de Lyon) aux heures où elle est active. Temps : rues dégagées allongées selon la circulation moyenne de l'heure à Lyon (TomTom Traffic Index 2025) ou selon le trafic prévu par Google. CO2 = distance × 200 g/km (estimation). Détails dans l'onglet Méthode.</p>
  </div>
-</section>
-
-<section data-tab="liste" hidden>
- <h2>Plusieurs trajets d'un coup</h2>
- <p class="hint">Une ligne par trajet : <code>départ;arrivée;date heure</code>. La date peut s'écrire <code>2026-12-18 01:05</code> ou <code>18/12/2026 01:05</code>. Sans date, l'outil reprend celle de l'onglet Trajet. Les calculs prennent environ 8 secondes par trajet, pour respecter les serveurs publics.</p>
- <label class="lbl" for="csv">Trajets</label>
- <textarea id="csv">depart;arrivee;date_heure
-23 quai Romain Rolland, 69005 Lyon;102 cours Lafayette, 69003 Lyon;19/12/2026 19:15
-Place Saint-Jean, 69005 Lyon;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15
-45.76255, 4.83035;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15</textarea>
- <div class="acts">
-  <button class="ghost" id="runcsv" type="button" style="background:var(--ink);color:#fff;border-color:var(--ink)">Calculer la liste</button>
-  <button class="ghost" id="stopcsv" type="button" hidden>Arrêter</button>
-  <button class="ghost" id="dlcsv" type="button" hidden>Télécharger le tableau (CSV)</button>
-  <label class="ghost" style="margin:0">Importer un fichier<input type="file" id="csvfile" accept=".csv,.txt" hidden></label>
- </div>
- <div class="status" id="st2" role="status"></div>
- <div class="scroll"><table class="stack" id="tcsv"></table></div>
- <p class="hint">« Voir » affiche le trajet sur la carte, prêt à imprimer.</p>
 </section>
 
 <section data-tab="methode" hidden>
  <div class="prose" id="methode">
   <h2>Méthode et limites</h2>
   <h3>Ce que fait l'outil</h3>
-  <p>Pour un départ, une arrivée et une date/heure, il calcule deux itinéraires sur les données OpenStreetMap avec le moteur libre Valhalla (serveur public de l'association FOSSGIS) : un itinéraire <b>taxi</b> (profil « taxi » de Valhalla, sans restriction supplémentaire) et un itinéraire <b>VTC</b> (profil « voiture » auquel on retire les voies interdites aux VTC). Il affiche la distance, le temps, une estimation du CO2, puis l'écart VTC − taxi en valeur et en pourcentage.</p>
-  <h3>Règles appliquées au VTC</h3>
+  <p>Pour un départ, une arrivée, une date et une heure, l'outil calcule quatre trajets et les compare :</p>
   <ul>
-   <li><b>Rue Grenette</b> (arrêté du maire de Lyon n° 47000-2026-07 du 8 décembre 2026), du 9 décembre 2026 au 2 janvier 2027 inclus : la chaussée sud, sens ouest → est, du quai Saint-Antoine à la rue de la République, est retirée du réseau VTC. Si OpenStreetMap décrit la rue en deux chaussées à sens unique, seule la chaussée vers l'est est retirée. Si la rue y figure comme une seule voie à double sens, elle est retirée uniquement pour les trajets qui vont vers l'est (arrivée plus à l'est que le départ), car le moteur ne sait pas interdire un seul sens.</li>
-   <li><b>ZTL de la Presqu'île</b> (arrêté métropolitain n° 2026-ZTL-003 du 8 décembre 2026, article 2), active du lundi au vendredi de 20 h à 6 h et toute la journée les samedis, dimanches et jours fériés : si ni le départ ni l'arrivée ne sont dans la ZTL, tout le périmètre est retiré du réseau VTC (interdiction de transit). La rue Grenette et la place des Cordeliers en sont exclues (article 3 ; un couloir est laissé autour). Si le départ ou l'arrivée est dans la ZTL, le VTC peut y circuler pour prendre ou déposer (article 4), et l'outil ne lui impose pas de chemin de sortie particulier.</li>
-   <li>Avant le 9 décembre 2026, l'outil laisse la rue Grenette ouverte aux VTC : en changeant la date, on voit la situation avant et après l'arrêté.</li>
+   <li><b>Taxi 1</b> : le trajet le plus court en distance. Le taxi peut passer par la rue Grenette et par la ZTL.</li>
+   <li><b>Taxi 2</b> : le trajet le plus court sans la rue Grenette. Le taxi peut passer par la ZTL.</li>
+   <li><b>VTC 1</b> : le trajet le plus court en respectant les interdictions faites aux VTC.</li>
+   <li><b>VTC 2</b> : le trajet le plus rapide pour le VTC, même s'il fait plus de kilomètres.</li>
   </ul>
-  <p>Ces règles sont reprises telles que décrites par l'ACIL. Elles doivent être rapprochées du texte et des plans annexés aux arrêtés.</p>
-  <h3>Comment sont calculés les chiffres</h3>
+  <p>Le chiffre principal compare <b>Taxi 1 et VTC 1</b>, les deux trajets les plus directs : minutes et kilomètres de plus pour le VTC, en valeur et en pourcentage, avec une estimation du CO2.</p>
+
+  <h3>Règles appliquées</h3>
   <ul>
-   <li><b>Distance</b> : longueur de l'itinéraire calculé.</li>
-   <li><b>Temps</b> : Valhalla calcule d'abord le temps rues dégagées. Par défaut, l'outil l'allonge ensuite selon la <b>circulation moyenne à Lyon</b> au jour et à l'heure choisis : taux de congestion du TomTom Traffic Index 2025 (ville de Lyon, grille « Driving patterns », par exemple +95 % le jeudi à 17 h, +51 % le samedi à 19 h 15, +4 % la nuit). Les jours fériés suivent la colonne du dimanche. C'est une moyenne annuelle pour toute la ville, appliquée de la même façon au taxi et au VTC : l'écart grandit donc avec le détour, sans tenir compte des bouchons propres à une rue. Avec une clé HERE (onglet Réglages), l'outil utilise à la place le trafic prévu pour la date exacte. Le réglage « sans trafic » donne les temps rues vides.</li>
-   <li><b>Quatre trajets</b> : <b>Taxi 1</b>, le plus court en distance (rue Grenette et ZTL permises) ; <b>Taxi 2</b>, le plus court sans la rue Grenette (ZTL permise) ; <b>VTC 1</b>, le plus court en respectant les interdictions ; <b>VTC 2</b>, le plus rapide, même s'il est plus long. L'écart principal compare Taxi 1 et VTC 1, les deux trajets les plus directs.</li>
-   <li><b>Rues de la ZTL</b> : OpenStreetMap décrit encore les rues de la ZTL comme réservées aux titulaires d'une autorisation, sans exception pour les taxis, comme au temps de la ZTL permanente. Le moteur Valhalla n'y fait donc passer personne. Pour les taxis (toujours autorisés) et pour les VTC quand la ZTL est inactive, l'outil demande aussi le chemin au moteur OSRM (FOSSGIS), qui accepte ces rues mais pas les rues piétonnes ni la rue Grenette, puis fait calculer distance et temps par Valhalla sur ce chemin exact, pour garder les mêmes vitesses.</li>
-   <li><b>Avec Google</b> (calcul par défaut pour une date à venir) : Google calcule pour une voiture ordinaire et ne connaît ni l'accès des taxis à la rue Grenette ni les horaires de la ZTL ; on ne peut pas non plus lui interdire une rue. L'outil trace donc les quatre trajets lui-même, selon les règles ci-dessus, puis demande à Google son propre trajet voiture entre le départ et l'arrivée, avec et sans trafic, à la date et à l'heure choisies. Le rapport des deux donne l'embouteillage prévu ce jour-là (par exemple +40 %), appliqué aux temps des quatre trajets. Pour une date passée, Google ne prévoit rien : l'outil utilise la circulation moyenne de l'heure (TomTom).</li>
-   <li><b>Écart selon l'heure</b> : pour la date choisie, l'outil recalcule l'écart pour chaque heure de la journée avec la même règle de circulation, en tenant compte des heures où la ZTL est active.</li>
-   <li><b>CO2</b> : distance × 200 g/km par défaut (véhicule thermique, valeur modifiable). C'est une <b>estimation</b>, pas une mesure.</li>
-   <li><b>Écart</b> : VTC − taxi ; pourcentage = écart ÷ valeur taxi.</li>
+   <li><b>Rue Grenette</b> : arrêté du maire de Lyon n° 47000-2026-07 du 8 décembre 2026, du 9 décembre 2026 au 2 janvier 2027 inclus. La chaussée sud, sens ouest → est, du quai Saint-Antoine à la rue de la République, est interdite aux VTC et reste ouverte aux taxis.</li>
+   <li><b>ZTL de la Presqu'île</b> : arrêté métropolitain n° 2026-ZTL-003 du 8 décembre 2026. Elle est active du lundi au vendredi de 20 h à 6 h, et toute la journée les samedis, dimanches et jours fériés (article 2). Pendant ces horaires, un VTC peut y entrer seulement pour prendre ou déposer un client, pas pour la traverser (article 4). Les taxis peuvent y circuler (article 4). La rue Grenette et la place des Cordeliers ne sont pas soumises à la ZTL (article 3). En dehors de ces horaires, tout le monde peut traverser la ZTL.</li>
+   <li><b>Périmètre de la ZTL</b> : tracé officiel publié par la Métropole de Lyon en données ouvertes (data.grandlyon.com, 54,7 ha), dont la forme correspond à la carte de l'annexe 1 de l'arrêté n° 2026-ZTL-003.</li>
   </ul>
+
+  <h3>Comment sont tracés les trajets</h3>
+  <ul>
+   <li>Les trajets sont calculés par le moteur libre Valhalla sur les données OpenStreetMap (serveur public de l'association FOSSGIS). Pour les VTC, l'outil retire du réseau la rue Grenette et, aux heures où la ZTL est active, tout le périmètre de la ZTL (sauf si le départ ou l'arrivée s'y trouve).</li>
+   <li>OpenStreetMap décrit encore les rues de la ZTL comme interdites à tous sauf autorisation, comme du temps de la ZTL permanente, sans exception pour les taxis. Pour faire passer les taxis (toujours autorisés), et les VTC quand la ZTL est inactive, l'outil demande aussi le chemin au moteur OSRM (FOSSGIS), qui accepte ces rues mais pas les rues piétonnes ni la rue Grenette. Valhalla calcule ensuite la distance et le temps sur ce chemin exact, pour que tous les trajets soient mesurés de la même façon.</li>
+  </ul>
+
+  <h3>Comment sont calculés les temps</h3>
+  <ul>
+   <li>Valhalla donne d'abord le temps « rues dégagées ».</li>
+   <li><b>Circulation moyenne (par défaut)</b> : ce temps est allongé selon la circulation moyenne à Lyon au jour de la semaine et à l'heure choisis, d'après le TomTom Traffic Index 2025 (ville de Lyon, grille heure par heure). Par exemple +95 % le jeudi à 17 h, +51 % le samedi à 19 h 15, presque rien la nuit. Les jours fériés suivent le dimanche. Ce mode marche pour toutes les dates, passées comme futures.</li>
+   <li><b>Trafic prévu par Google</b> (si l'ACIL l'a activé) : Google calcule, pour ce départ, cette arrivée, ce jour et cette heure, le temps en voiture avec et sans trafic. Le rapport des deux donne l'embouteillage prévu (par exemple +40 %), appliqué aux quatre trajets. Google ne sert pas à tracer les trajets, car il ne connaît ni l'accès des taxis à la rue Grenette ni les horaires de la ZTL. Google ne prévoit le trafic que pour une date à venir : pour une date passée, l'outil utilise la circulation moyenne.</li>
+   <li>Dans les deux cas, le même pourcentage s'applique au taxi et au VTC : l'écart grandit avec la longueur du détour imposé au VTC.</li>
+   <li><b>L'écart selon l'heure</b> : pour la date choisie, le graphique refait le calcul pour chaque heure de la journée, avec la circulation moyenne de chaque heure, en tenant compte des heures où la ZTL est active. Avec Google, seule l'heure choisie est calculée par Google.</li>
+   <li><b>CO2</b> : distance × 200 g/km (véhicule thermique). C'est une estimation, pas une mesure.</li>
+  </ul>
+
   <h3>Limites à connaître</h3>
   <ul>
-   <li>Le <b>périmètre de la ZTL</b> est le tracé officiel publié par la Métropole de Lyon en données ouvertes (data.grandlyon.com, 54,7 ha), dont la forme correspond à la carte de l'annexe 1 de l'arrêté n° 2026-ZTL-003 du 8 décembre 2026. Ce jeu de données date du 22 janvier 2025 : si la Métropole modifie le périmètre, il faudra le mettre à jour.</li>
-   <li>OpenStreetMap n'est pas toujours à jour. Au 18 décembre 2026, la rue Grenette y figure encore comme réservée aux bus et taxis : le profil « voiture » ne l'emprunte donc jamais, avant comme après l'arrêté. L'onglet Réglages montre ce qu'OSM dit de la rue.</li>
-   <li>Le moteur choisit le chemin le plus court en temps selon son propre modèle ; Waze, Google ou un chauffeur peuvent choisir autrement. C'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
-   <li>Le géocodage (Nominatim / Photon) peut placer une adresse au mauvais numéro : l'adresse retenue est affichée sur la fiche, à contrôler.</li>
-   <li>Serveurs publics gratuits : pas de garantie de disponibilité, usage modéré.</li>
+   <li>Les temps sont des estimations : une moyenne annuelle avec TomTom, une prévision avec Google. Ils ne décrivent pas un bouchon précis, un accident ou des travaux.</li>
+   <li>Le moteur choisit son propre chemin ; Waze, Google Maps ou un chauffeur peuvent en prendre un autre. C'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
+   <li>OpenStreetMap n'est pas toujours à jour ; le périmètre officiel de la ZTL date du 22 janvier 2025 et devra être mis à jour si la Métropole le modifie.</li>
+   <li>La recherche d'adresse peut se tromper de numéro : l'adresse retenue figure sur la fiche, à vérifier.</li>
+   <li>Serveurs publics gratuits : pas de garantie de disponibilité.</li>
   </ul>
+
   <h3>Sources</h3>
   <ul>
    <li>Données et fond de carte : © contributeurs OpenStreetMap (licence ODbL).</li>
-   <li>Périmètre ZTL : Métropole de Lyon, data.grandlyon.com (licence ouverte).</li>
-   <li>Calcul d'itinéraire : Valhalla, serveur public valhalla1.openstreetmap.de (FOSSGIS e.V.) ; HERE Routing v8 en option.</li>
-   <li>Circulation moyenne : TomTom Traffic Index 2025, Lyon (tomtom.com/traffic-index/lyon-traffic).</li>
-   <li>Géocodage : Nominatim (OpenStreetMap Foundation), Photon (Komoot) en secours.</li>
+   <li>Périmètre de la ZTL : Métropole de Lyon, data.grandlyon.com (licence ouverte) ; arrêté n° 2026-ZTL-003 du 8 décembre 2026.</li>
+   <li>Rue Grenette : arrêté du maire de Lyon n° 47000-2026-07 du 8 décembre 2026.</li>
+   <li>Calcul des trajets : Valhalla et OSRM, serveurs publics de FOSSGIS e.V.</li>
+   <li>Circulation moyenne : TomTom Traffic Index 2025, Lyon. Trafic prévu : Google Routes API.</li>
+   <li>Recherche d'adresse : Nominatim (OpenStreetMap Foundation), Photon (Komoot) en secours.</li>
   </ul>
- </div>
-</section>
-
-<section data-tab="params" hidden>
- <h2>Réglages</h2>
- <div class="card">
-  <h3>Circulation</h3>
-  <p class="hint">Par défaut, l'outil utilise le trafic prévu par Google pour la date et l'heure choisies. Pour une date passée, ou sans clé Google, il utilise la circulation moyenne à Lyon à cette heure (TomTom Traffic Index 2025).</p>
-  <label class="lbl" for="eng">Moteur d'itinéraire</label>
-  <select id="eng" class="inp">
-   <option value="google">Google : trafic prévu pour la date choisie</option>
-   <option value="estime">Circulation moyenne de l'heure (TomTom 2025)</option>
-   <option value="valhalla">Sans trafic : rues vides</option>
-   <option value="here">HERE : trafic prévu pour la date choisie (clé gratuite)</option>
-  </select>
-  <div id="gbox" hidden>
-   <p class="hint ok" id="gshared" hidden>Une clé Google partagée par l'ACIL est déjà configurée : rien à saisir.</p>
-   <label class="lbl" for="gkey">Clé API Google Maps Platform (facultatif si la clé partagée existe)</label>
-   <input id="gkey" class="inp" type="password" autocomplete="off" placeholder="Collez votre clé ici">
-   <div class="acts"><button class="ghost sm" id="gtest" type="button">Tester la clé</button></div>
-   <div class="status" id="st6" role="status"></div>
-   <p class="hint">La clé doit avoir « Routes API » activée. Restreignez-la au site studioacil.github.io. Elle reste dans ce navigateur et n'est envoyée qu'à Google. Google ne calcule le trafic que pour une date à venir.</p>
-  </div>
-  <div id="herebox" hidden>
-   <label class="lbl" for="herekey">Clé API HERE</label>
-   <input id="herekey" class="inp" type="password" autocomplete="off" placeholder="Collez votre clé ici">
-   <div class="acts"><button class="ghost sm" id="heretest" type="button">Tester la clé</button></div>
-   <div class="status" id="st5" role="status"></div>
-   <p class="hint">Pour obtenir une clé : créez un compte gratuit sur platform.here.com, puis « Access manager » → « Create app » → « API keys » → « Create API key ». La clé reste dans ce navigateur et n'est envoyée qu'à HERE.</p>
-  </div>
- </div>
- <div class="card">
-  <h3>Émissions</h3>
-  <label class="lbl" for="co2">Facteur CO2 (g/km)</label>
-  <input id="co2" class="inp" type="number" min="0" step="1" value="200" style="max-width:160px">
- </div>
- <div class="card">
-  <h3>Périmètre de la ZTL</h3>
-  <p class="hint">Tracé officiel par défaut (Métropole de Lyon, données ouvertes, conforme à l'annexe 1 de l'arrêté n° 2026-ZTL-003). Ne le modifiez que pour une simulation : « Modifier sur la carte » fait apparaître des poignées à déplacer.</p>
-  <div class="acts">
-   <button class="ghost sm" id="ztledit" type="button">Modifier sur la carte</button>
-   <button class="ghost sm" id="ztlsave" type="button">Enregistrer le tracé</button>
-   <button class="ghost sm" id="ztlreset" type="button">Revenir au tracé officiel</button>
-  </div>
-  <label class="lbl" for="ztljson">Tracé (liste de points [latitude, longitude])</label>
-  <textarea id="ztljson" style="min-height:80px"></textarea>
-  <div class="acts"><button class="ghost sm" id="ztlapply" type="button">Appliquer ce tracé</button></div>
-  <div class="status" id="st4"></div>
- </div>
- <div class="card">
-  <h3>Ce que dit OpenStreetMap de la rue Grenette</h3>
-  <div class="acts"><button class="ghost sm" id="osmre" type="button">Relancer la requête</button></div>
-  <div id="osm" class="status"></div>
-  <div class="scroll"><table id="tosm"></table></div>
  </div>
 </section>
 
@@ -417,7 +372,7 @@ const OSM_SNAP={grenette:[{"id":522736236,"tags":{"access":"no","bus":"designate
 const GRENETTE_DEFAULT=OSM_SNAP.grenette;
 const CORDELIERS_DEFAULT=[45.7637,4.8362];
 
-let ZTL=ls.get('ztl_v2')||ZTL_DEFAULT;
+const ZTL=ZTL_DEFAULT; // tracé officiel, non modifiable
 let OSM=OSM_SNAP;
 
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -508,7 +463,7 @@ async function traceRoute(kind,shape,kmRef){const costing=kind==='taxi'?'taxi':'
 // Google Routes : Google calcule pour une voiture ordinaire et ne connaît ni l'accès taxi (rue Grenette) ni les horaires de la ZTL.
 // On ne lui impose donc pas nos chemins (il faisait des boucles). On lui demande son propre trajet voiture entre le départ et l'arrivée,
 // avec et sans trafic, à la date et l'heure choisies : le rapport des deux donne l'embouteillage prévu, appliqué aux quatre trajets.
-async function googleFactor(a,b,d){const key=googleKey();if(!key)throw new Error('clé Google manquante (onglet Réglages)');
+async function googleFactor(a,b,d){const key=googleKey();if(!key)throw new Error('Google n\'est pas encore configuré');
  const P=x=>({location:{latLng:{latitude:x.lat,longitude:x.lon}}});
  const body={origin:P(a),destination:P(b),travelMode:'DRIVE',routingPreference:'TRAFFIC_AWARE_OPTIMAL',departureTime:d.toISOString(),languageCode:'fr-FR',units:'METRIC'};
  await throttle('google',250);
@@ -554,8 +509,9 @@ async function here(kind,a,b,dt,polys,o={}){
  return{km,min:s/60,coords,streets,traffic:true};
 }
 const CFG=window.ACIL_CONFIG||{};
-const googleKey=()=>(($('#gkey')&&$('#gkey').value)||'').trim()||(CFG.cleGoogle||'').trim();
-const engineId=()=>$('#eng').value||'estime';
+const googleKey=()=>(CFG.cleGoogle||'').trim();
+const engineId=()=>{const r=document.querySelector('input[name=eng]:checked');return r?r.value:'estime'};
+const CO2_G_KM=200;
 let DATASTAMP='';
 async function valStatus(){try{const j=await (await fetch(VAL+'/status')).json();if(j.tileset_last_modified){DATASTAMP=new Date(j.tileset_last_modified*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}}catch(e){}}
 
@@ -563,7 +519,7 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
  const d=parseLocal(dt);if(!d)throw new Error('date/heure invalide');
  say('Recherche des adresses…');const a=await geocode(depQ);const b=await geocode(arrQ);
  const r=rules(a,b,d);let id=engineId(),note='';
- if(id==='google'&&!googleKey()){id='estime';note='Pas de clé Google : circulation moyenne de l\'heure utilisée.'}
+ if(id==='google'&&!googleKey()){id='estime';note='Google n\'est pas encore configuré : circulation moyenne de l\'heure utilisée.'}
  if(id==='google'&&d.getTime()<Date.now()-60000){id='estime';note='Date passée : Google ne prévoit le trafic que pour une date à venir, la circulation moyenne de l\'heure est utilisée.'}
  const eng=id==='here'?here:valhalla;
  const polys=[...r.grenetteBoxes,...r.ztlRings];let fallback=false;
@@ -601,7 +557,7 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
     return{h:hh,ztl:z,c,t:T1.min0*(1+c),v:V.min0*(1+c)}})}
  }
  const engLabel=id==='google'?`Valhalla et OSRM pour les trajets (règles appliquées) ; embouteillage prévu par Google Routes pour ce trajet à cette heure : +${Math.round(cong*100)} %`:id==='here'?'HERE (trafic prévu à l\'heure de départ)':id==='estime'?`Valhalla + circulation moyenne TomTom 2025 (+${Math.round(cong*100)} % à cette heure)`:'Valhalla (sans trafic)';
- return{depQ,arrQ,dt,d,a,b,r,taxi:T1,vtc:V1,alts:{taxi:T2,vtc:V2},fallback,cong,profile,note,gref,engId:id,eng:engLabel,at:new Date(),co2:+$('#co2').value||200};
+ return{depQ,arrQ,dt,d,a,b,r,taxi:T1,vtc:V1,alts:{taxi:T2,vtc:V2},fallback,cong,profile,note,gref,engId:id,eng:engLabel,at:new Date(),co2:CO2_G_KM};
 }
 const co2kg=(km,g)=>km*g/1000;
 const usesGrenette=x=>{if(x.streets.some(s=>/grenette/i.test(s)))return true;
@@ -628,7 +584,7 @@ const gZ=L.layerGroup().addTo(map),gG=L.layerGroup().addTo(map),gE=L.layerGroup(
 const isMobile=()=>matchMedia('(max-width:760px)').matches;
 const fitPad=()=>{if(isMobile()||document.body.classList.contains('fiche'))return{padding:[28,28]};const w=$('#panel').getBoundingClientRect().width;return{paddingTopLeft:[w+36,36],paddingBottomRight:[36,70]}};
 const signIcon=(s=22)=>L.divIcon({className:'',html:`<svg width="${s}" height="${s}" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.6" fill="#fff" stroke="#d52b1e" stroke-width="3.6"/></svg>`,iconSize:[s,s],iconAnchor:[s/2,s/2]});
-function drawZTL(){gZ.clearLayers();L.polygon(ZTL,{color:'#6b4fd0',weight:2,dashArray:'6 6',fillColor:'#6b4fd0',fillOpacity:.07}).bindTooltip('ZTL de la Presqu\'île : périmètre officiel (Métropole de Lyon)',{sticky:true}).addTo(gZ);$('#ztljson').value=JSON.stringify(ZTL)}
+function drawZTL(){gZ.clearLayers();L.polygon(ZTL,{color:'#6b4fd0',weight:2,dashArray:'6 6',fillColor:'#6b4fd0',fillOpacity:.07}).bindTooltip('ZTL de la Presqu\'île : périmètre officiel (Métropole de Lyon)',{sticky:true}).addTo(gZ)}
 function drawGrenette(){gG.clearLayers();const d=parseLocal($('#dt').value);const on=d&&decreeActive(d);
  for(const w of OSM.grenette){const pts=w.geometry.map(p=>[p.lat,p.lon]);
   L.polyline(pts,{color:on?'#d52b1e':'#5e6878',weight:5,opacity:.85,dashArray:on?'2 7':null,lineCap:'round'}).bindTooltip('Rue Grenette'+(on?' : interdite aux VTC vers l\'est (arrêté n° 47000-2026-07)':''),{sticky:true}).addTo(gG)}
@@ -636,9 +592,6 @@ function drawGrenette(){gG.clearLayers();const d=parseLocal($('#dt').value);cons
 let editing=false,handles=[],LASTB=null;
 const refit=()=>{map.invalidateSize();if(LASTB)map.fitBounds(LASTB,{...fitPad(),animate:false})};
 window.addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(refit,150)});
-function toggleEdit(){editing=!editing;$('#ztledit').textContent=editing?'Terminer la modification':'Modifier sur la carte';handles.forEach(h=>map.removeLayer(h));handles=[];
- if(editing){ZTL.forEach((p,i)=>{const h=L.marker(p,{draggable:true,icon:L.divIcon({className:'',html:'<div style="width:14px;height:14px;background:#6b4fd0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 2px #000"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(map);h.on('drag',e=>{const ll=e.target.getLatLng();ZTL[i]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];drawZTL()});handles.push(h)});
-  $('#st4').textContent='Déplacez les points violets sur la carte, puis « Enregistrer le tracé ».'}}
 const pinIcon=L.divIcon({className:'',html:'<svg width="30" height="38" viewBox="0 0 14 18"><path d="M7 0C3.1 0 0 3 0 6.8 0 11.6 7 18 7 18s7-6.4 7-11.2C14 3 10.9 0 7 0z" fill="#d52b1e" stroke="#fff" stroke-width=".9"/><circle cx="7" cy="6.8" r="2.6" fill="#fff"/></svg>',iconSize:[30,38],iconAnchor:[15,37]});
 function drawResult(x){gR.clearLayers();gE.clearLayers();
  for(const p of x.r.ztlRings)L.polygon(p.map(c=>[c[1],c[0]]),{stroke:false,fillColor:'#6b4fd0',fillOpacity:.16}).bindTooltip('Interdit au VTC en transit à cette heure',{sticky:true}).addTo(gE);
@@ -714,10 +667,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('.bars button');i
 
 /* ---------- Onglets ---------- */
 function show(t){document.querySelectorAll('section[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
- $('#panel').dataset.wide=String(t==='liste'||t==='methode');$('.pscroll').scrollTop=0;
+ $('#panel').dataset.wide=String(t==='methode');$('.pscroll').scrollTop=0;
  setTimeout(()=>map.invalidateSize(),260);try{history.replaceState(null,'','#'+t)}catch(e){}}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
-if(['liste','methode','params'].includes(location.hash.slice(1)))show(location.hash.slice(1));
+if(location.hash.slice(1)==='methode')show('methode');
 
 /* ---------- Un trajet ---------- */
 function ctx(){const d=parseLocal($('#dt').value);if(!d){$('#ctx').innerHTML='';return}const z=ztlActive(d),g=decreeActive(d);
@@ -761,58 +714,15 @@ $('#png').onclick=async()=>{if(!CUR)return;$('#st1').textContent='Préparation d
  catch(err){$('#st1').innerHTML='<span class="err">Export image impossible ici ('+esc(err.message)+'). Utilisez « Imprimer ou PDF ».</span>'}
  finally{exitFiche()}};
 
-/* ---------- Liste CSV ---------- */
-function splitLine(l,sep){const o=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===sep&&!q){o.push(cur.trim());cur='';continue}cur+=ch}o.push(cur.trim());return o}
-function parseDT(s){s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T]+(\d{1,2})[:h](\d{2})/);if(m)return `${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${m[5]}`;m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T]+(\d{1,2})[:h](\d{2})/);if(m)return `${m[3]}-${pad(m[2])}-${pad(m[1])}T${pad(m[4])}:${m[5]}`;return null}
-function parseCSV(t){const L=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!L.length)return[];const sep=L[0].includes(';')?';':L[0].includes('\t')?'\t':',';const rows=L.map(l=>splitLine(l,sep));if(/d[ée]part/i.test(rows[0][0]||''))rows.shift();return rows.map(r=>({dep:r[0],arr:r[1],dt:parseDT(r[2])||$('#dt').value,raw:r[2]}))}
-let BATCH=[],stop=false;
-const HEAD=['#','Départ','Arrivée','Date','ZTL','Taxi km','VTC km','Écart km','Écart km %','Taxi min','VTC min','Écart min','Écart min %','Écart CO2 kg',''];
-function renderBatch(){const g=+$('#co2').value||200;let sT=0,sV=0,mT=0,mV=0,n=0;
- const td=(i,v,cls='')=>`<td data-l="${HEAD[i]}"${cls?` class="${cls}"`:''}>${v}</td>`;
- const body=BATCH.map((x,i)=>{if(x.err)return `<tr>${td(0,i+1)}${td(1,esc(x.dep))}${td(2,esc(x.arr))}${td(3,esc(x.dt))}<td colspan="11" class="err">${esc(x.err)}</td></tr>`;if(!x.res)return `<tr>${td(0,i+1)}${td(1,esc(x.dep))}${td(2,esc(x.arr))}${td(3,esc(x.dt))}<td colspan="11">…</td></tr>`;
-  const R=x.res,T=R.taxi,V=R.vtc;n++;sT+=T.km;sV+=V.km;mT+=T.min;mV+=V.min;
-  return `<tr>${td(0,i+1)}${td(1,esc(R.a.label))}${td(2,esc(R.b.label))}${td(3,esc(x.dt.replace('T',' ')))}${td(4,R.r.ztl?'active':'—')}${td(5,fmt(T.km,2),'num')}${td(6,fmt(V.km,2),'num')}${td(7,sgn(V.km-T.km,2),'num')}${td(8,pct(V.km-T.km,T.km),'num')}${td(9,fmt(T.min,0),'num')}${td(10,fmt(V.min,0),'num')}${td(11,'<b>'+sgn(V.min-T.min,0)+'</b>','num')}${td(12,pct(V.min-T.min,T.min),'num')}${td(13,sgn(co2kg(V.km-T.km,g),2),'num')}<td><button class="ghost sm" data-see="${i}">Voir</button></td></tr>`}).join('');
- const tot=n?`<tr class="tot"><td>Total</td><td>${n} trajet(s)</td><td></td><td></td><td></td><td class="num">${fmt(sT,2)}</td><td class="num">${fmt(sV,2)}</td><td class="num">${sgn(sV-sT,2)}</td><td class="num">${pct(sV-sT,sT)}</td><td class="num">${fmt(mT,0)}</td><td class="num">${fmt(mV,0)}</td><td class="num">${sgn(mV-mT,0)}</td><td class="num">${pct(mV-mT,mT)}</td><td class="num">${sgn(co2kg(sV-sT,g),2)}</td><td></td></tr>`:'';
- $('#tcsv').innerHTML=`<thead><tr>${HEAD.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body}${tot}</tbody>`;
- document.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>{const x=BATCH[+b.dataset.see];show('trajet');$('#dep').value=x.dep;$('#arr').value=x.arr;$('#dt').value=x.dt;ctx();setTimeout(()=>renderResult(x.res),300)});
-}
-$('#csvfile').onchange=async e=>{const f=e.target.files[0];if(f)$('#csv').value=await f.text()};
-$('#runcsv').onclick=async()=>{BATCH=parseCSV($('#csv').value);if(!BATCH.length){$('#st2').textContent='Aucune ligne à calculer.';return}stop=false;$('#runcsv').disabled=true;$('#stopcsv').hidden=false;$('#dlcsv').hidden=true;renderBatch();
- for(let i=0;i<BATCH.length&&!stop;i++){const x=BATCH[i];$('#st2').textContent=`Trajet ${i+1} sur ${BATCH.length}…`;try{x.res=await compare(x.dep,x.arr,x.dt)}catch(err){x.err=err.message}renderBatch()}
- $('#st2').textContent=stop?'Calcul arrêté.':'Calcul terminé.';$('#runcsv').disabled=false;$('#stopcsv').hidden=true;$('#dlcsv').hidden=false};
-$('#stopcsv').onclick=()=>{stop=true};
-$('#dlcsv').onclick=()=>{const g=+$('#co2').value||200;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const n=v=>String(+v.toFixed(3)).replace('.',',');
- const L=[['depart','arrivee','adresse_depart_retenue','adresse_arrivee_retenue','date_heure','ztl_active','arrete_grenette','taxi_km','vtc_km','ecart_km','ecart_km_pct','taxi_min','vtc_min','ecart_min','ecart_min_pct','taxi_co2_kg','vtc_co2_kg','ecart_co2_kg','circulation_pct','moteur','erreur'].join(';')];
- for(const x of BATCH){const R=x.res;if(!R){L.push([q(x.dep),q(x.arr),'','',x.dt,'','','','','','','','','','','','','','','',q(x.err||'')].join(';'));continue}const T=R.taxi,V=R.vtc;
-  L.push([q(x.dep),q(x.arr),q(R.a.label),q(R.b.label),x.dt.replace('T',' '),R.r.ztl?'oui':'non',R.r.decree?'oui':'non',n(T.km),n(V.km),n(V.km-T.km),n(100*(V.km-T.km)/T.km),n(T.min),n(V.min),n(V.min-T.min),n(100*(V.min-T.min)/T.min),n(co2kg(T.km,g)),n(co2kg(V.km,g)),n(co2kg(V.km-T.km,g)),R.cong==null?'':Math.round(R.cong*100),q(R.eng),''].join(';'))}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='comparaison-taxi-vtc.csv';document.body.appendChild(a);a.click();a.remove()};
-
-/* ---------- Réglages ---------- */
-$('#eng').onchange=()=>{$('#herebox').hidden=$('#eng').value!=='here';$('#gbox').hidden=$('#eng').value!=='google';ls.set('eng2',$('#eng').value);ctx()};
-$('#gkey').oninput=()=>ls.set('gkey',$('#gkey').value.trim());
-$('#gtest').onclick=async()=>{const st=$('#st6');st.textContent='Test en cours…';const d=new Date(Date.now()+86400000);d.setHours(18,0,0,0);
- try{const G=await googleFactor({lat:45.76229,lon:4.82871},{lat:45.7634,lon:4.85042},d);st.innerHTML=`<span class="ok">La clé fonctionne.</span> Exemple, Pub Danois → Halles Paul Bocuse demain à 18 h, trajet voiture de Google : ${fmt(G.min,0)} min avec le trafic prévu, ${fmt(G.minStatic,0)} min sans trafic (+${Math.round((G.f-1)*100)} %).`}
- catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}};
-{const gk=ls.get('gkey');if(gk)$('#gkey').value=gk;const e=ls.get('eng2')||(googleKey()?'google':'estime');$('#eng').value=e;$('#herebox').hidden=e!=='here';$('#gbox').hidden=e!=='google';
- if((CFG.cleGoogle||'').trim())$('#gshared').hidden=false;const k=ls.get('herekey');if(k)$('#herekey').value=k;const c=ls.get('co2');if(c)$('#co2').value=c;const l=ls.get('last');if(l){$('#dep').value=l.dep;$('#arr').value=l.arr;$('#dt').value=l.dt}}
-$('#ztledit').onclick=toggleEdit;
-$('#ztlsave').onclick=()=>{ls.set('ztl_v2',ZTL);if(editing)toggleEdit();$('#st4').textContent='Tracé enregistré dans ce navigateur.'};
-$('#ztlreset').onclick=()=>{ZTL=JSON.parse(JSON.stringify(ZTL_DEFAULT));ls.set('ztl_v2',null);if(editing)toggleEdit();drawZTL();$('#st4').textContent='Tracé officiel rétabli.'};
-$('#ztlapply').onclick=()=>{try{const v=JSON.parse($('#ztljson').value);if(!Array.isArray(v)||v.length<3||!v.every(p=>Array.isArray(p)&&p.length>=2&&isFinite(p[0])&&isFinite(p[1])))throw new Error('format attendu : [[lat, lon], …]');ZTL=v.map(p=>[+p[0],+p[1]]);ls.set('ztl_v2',ZTL);drawZTL();$('#st4').textContent='Tracé appliqué et enregistré.'}catch(e){$('#st4').innerHTML='<span class="err">'+esc(e.message)+'</span>'}};
+/* ---------- Choix du calcul ---------- */
+{const hasG=!!googleKey();const g=document.querySelector('input[name=eng][value=google]');
+ if(!hasG){g.disabled=true;$('#gsub').textContent='pas encore configuré'}
+ const e=ls.get('eng3');if(e==='google'&&hasG)g.checked=true;
+ document.querySelectorAll('input[name=eng]').forEach(i=>i.onchange=()=>{ls.set('eng3',engineId());ctx()})}
 
 /* ---------- OpenStreetMap (Overpass) ---------- */
-const KEYTAGS=['highway','oneway','lanes','access','motor_vehicle','motorcar','vehicle','psv','bus','taxi','oneway:psv','oneway:bus','busway','lanes:psv','lanes:bus','lanes:taxi','motor_vehicle:conditional','access:conditional','maxspeed'];
-function osmVerdict(w){const t=w.tags;const vals=Object.entries(t).filter(([k])=>/^(access|motor_vehicle|motorcar|vehicle)(:|$)/.test(k)).map(([k,v])=>k+'='+v);const forTaxi=Object.entries(t).filter(([k,v])=>/^(taxi|psv|bus)(:|$)/.test(k)).map(([k,v])=>k+'='+v);
- if(vals.some(v=>/=(no|private|destination|delivery|permit)\b/.test(v)||/conditional/.test(v)))return 'Restriction déjà présente dans OSM : '+vals.concat(forTaxi).join(', ');
- return 'Aucune restriction de circulation générale dans OSM'+(forTaxi.length?' (tags transports : '+forTaxi.join(', ')+')':'')}
-function renderOSM(){
- const all=[...OSM.grenette.map(w=>({...w,kind:'Rue Grenette'})),...OSM.others.map(w=>({...w,kind:w.tags.name}))].filter(w=>w.id);
- $('#osm').innerHTML=OSM.source==='overpass'?`Données reçues d'Overpass le ${esc(new Date(OSM.when).toLocaleString('fr-FR'))}. ${OSM.grenette.length} tronçon(s) « Rue Grenette ».`:'<span>Overpass ne répond pas pour l\'instant : l\'outil utilise un relevé OpenStreetMap intégré, fait le 18 décembre 2026.</span>';
- $('#tosm').innerHTML=all.length?`<thead><tr><th>Voie</th><th>Sens</th><th>Tags OSM utiles</th><th>Lecture</th></tr></thead><tbody>${all.map(w=>`<tr><td>${esc(w.kind)}<br><small><a href="https://www.openstreetmap.org/way/${+w.id}" target="_blank" rel="noopener">way ${+w.id}</a></small></td><td>${{E:'ouest → est',W:'est → ouest',B:'double sens'}[wayDir(w)]}</td><td style="text-align:left"><code>${esc(Object.entries(w.tags).filter(([k])=>KEYTAGS.includes(k)||/^(lanes|access|psv|bus|taxi|motor_vehicle|oneway)/.test(k)).map(([k,v])=>k+'='+v).join(' '))}</code></td><td style="text-align:left">${esc(osmVerdict(w))}</td></tr>`).join('')}</tbody>`:'';
-}
 async function loadOSM(force){
- const c=ls.get('osm3');if(c&&!force&&Date.now()-c.when<86400000){OSM=c;drawGrenette();renderOSM();return}
- $('#osm').textContent='Interrogation d\'Overpass…';
+ const c=ls.get('osm3');if(c&&!force&&Date.now()-c.when<86400000){OSM=c;drawGrenette();return}
  const q=`[out:json][timeout:25];way["highway"]["name"~"^(Rue Grenette|Rue du Palais[- ]Grillet|Place des Cordeliers)$"](45.758,4.826,45.768,4.842);out tags geom;`;
  for(const u of OVPS){try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),15000);
   const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});clearTimeout(tm);
@@ -820,12 +730,11 @@ async function loadOSM(force){
   const ways=j.elements.filter(e=>e.type==='way'&&e.geometry&&e.tags&&e.tags.highway&&!/^(footway|pedestrian)$/.test(e.tags.highway));
   const gr=ways.filter(w=>/^Rue Grenette$/i.test(w.tags.name));if(!gr.length)continue;
   OSM={grenette:gr,others:ways.filter(w=>!/^Rue Grenette$/i.test(w.tags.name)),source:'overpass',when:Date.now()};ls.set('osm3',OSM);break}catch(e){}}
- drawGrenette();renderOSM();
+ drawGrenette();
 }
-$('#osmre').onclick=()=>loadOSM(true);
 
-ctx();drawZTL();renderOSM();map.fitBounds(L.polygon(ZTL).getBounds(),fitPad());loadOSM(false);valStatus();
-window.__app={compare,rules,ztlActive,decreeActive,parseCSV,flexDec,dec6,renderResult,here,OSM:()=>OSM};
+ctx();drawZTL();map.fitBounds(L.polygon(ZTL).getBounds(),fitPad());loadOSM(false);valStatus();
+window.__app={compare,rules,ztlActive,decreeActive,renderResult,OSM:()=>OSM};
 }
 </script>
 </body>
