@@ -1,0 +1,52 @@
+<title>Méthode comparateur taxi VTC</title>
+<meta name="claude:search" content="Note de méthode et limites d'un outil qui compare l'itinéraire d'un taxi et celui d'un VTC à Lyon : règles appliquées (rue Grenette, ZTL de la Presqu'île), calcul de la distance, du temps et du CO2, limites des données. Document à joindre à une comparaison imprimée.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5d5750,#a9a196);--brick:#c8371e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+header{background:#141210;color:#f3efe9;padding-block:36px 28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800}
+header p{margin:0;color:#cfc8bf;max-width:68ch}
+main{padding-block:28px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+article{background:var(--panel);max-width:860px;padding:clamp(18px,4vw,40px);border-top:6px solid var(--brick)}
+h3{font-size:21px;margin:28px 0 6px}h3:first-child{margin-top:0}
+li{margin:6px 0}
+</style>
+<header><h1>Comparateur taxi / VTC à Lyon : méthode et limites</h1>
+<p>Comment l'outil calcule l'écart entre l'itinéraire d'un taxi et celui d'un VTC, quelles règles il applique et ce qu'il ne mesure pas. Version du 18 décembre 2026.</p></header>
+<main><article>
+  
+  <h3>Ce que fait l'outil</h3>
+  <p>Pour un départ, une arrivée et une date/heure, il calcule deux itinéraires sur les données OpenStreetMap avec le moteur libre Valhalla (serveur public de l'association FOSSGIS) : un itinéraire <b>taxi</b> (profil « taxi » de Valhalla, sans restriction supplémentaire) et un itinéraire <b>VTC</b> (profil « voiture » auquel on retire les voies interdites aux VTC). Il affiche la distance, le temps, une estimation du CO2, puis l'écart VTC − taxi en valeur et en pourcentage.</p>
+  <h3>Règles appliquées au VTC</h3>
+  <ul>
+   <li><b>Rue Grenette</b> (arrêté du maire de Lyon n° 47000-2026-07 du 8 décembre 2026), du 9 décembre 2026 au 2 janvier 2027 inclus : la chaussée sud, sens ouest → est, du quai Saint-Antoine à la rue de la République, est retirée du réseau VTC. Si OpenStreetMap décrit la rue en deux chaussées à sens unique, seule la chaussée vers l'est est retirée. Si la rue y figure comme une seule voie à double sens, elle est retirée uniquement pour les trajets qui vont vers l'est (arrivée plus à l'est que le départ), car le moteur ne sait pas interdire un seul sens.</li>
+   <li><b>ZTL de la Presqu'île</b> (arrêté métropolitain n° 2026-ZTL-003), active les jours ouvrés de 20 h à 6 h et toute la journée les samedis, dimanches et jours fériés : si ni le départ ni l'arrivée ne sont dans la ZTL, tout le périmètre est retiré du réseau VTC (interdiction de transit). La rue Grenette et la place des Cordeliers en sont exclues (un couloir est laissé autour). Si le départ ou l'arrivée est dans la ZTL, le VTC est autorisé à y circuler pour prendre ou déposer, et l'outil ne lui impose pas de chemin de sortie particulier.</li>
+   <li>Avant le 9 décembre 2026, l'outil laisse la rue Grenette ouverte aux VTC : en changeant la date, on voit donc la situation « avant / après » l'arrêté.</li>
+  </ul>
+  <p>Ces règles sont reprises telles que décrites par l'ACIL. Elles doivent être rapprochées du texte et des plans annexés aux arrêtés.</p>
+  <h3>Comment sont calculés les chiffres</h3>
+  <ul>
+   <li><b>Distance</b> : longueur de l'itinéraire calculé.</li>
+   <li><b>Temps</b> : temps estimé par Valhalla à partir des vitesses des rues, <b>sans trafic</b> (ni bouchons, ni feux réels). La date et l'heure servent à appliquer les règles ci-dessus et les éventuelles restrictions horaires présentes dans OpenStreetMap, pas à prévoir la circulation. Avec une clé HERE (dans l'outil, onglet Paramètres), le temps tient compte du trafic prévu à l'heure de départ.</li>
+   <li><b>CO2</b> : distance × 200 g/km par défaut (véhicule thermique, valeur modifiable). C'est une <b>estimation</b>, pas une mesure.</li>
+   <li><b>Écart</b> : VTC − taxi ; pourcentage = écart ÷ valeur taxi.</li>
+  </ul>
+  <h3>Limites à connaître</h3>
+  <ul>
+   <li>Le <b>périmètre de la ZTL</b> par défaut est un tracé approximatif dessiné pour l'outil. Il doit être vérifié et, si besoin, corrigé dans l'onglet Paramètres de l'outil (déplacement des points) à partir du plan officiel. Les résultats en dépendent directement.</li>
+   <li>OpenStreetMap peut ne pas être à jour : la fiche de chaque calcul indique la date des données du serveur et ce qu'OSM dit de la rue Grenette (dans l'outil, onglet Paramètres).</li>
+   <li>Le moteur choisit le chemin le plus court en temps selon son propre modèle ; Waze, Google ou un chauffeur peuvent choisir autrement. Des écarts de quelques minutes ou de quelques centaines de mètres sont normaux ; c'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
+   <li>Le géocodage (Nominatim / Photon) peut placer une adresse au mauvais numéro : l'adresse retenue est affichée sur la fiche, à contrôler.</li>
+   <li>Serveurs publics gratuits : pas de garantie de disponibilité, usage modéré (une requête par seconde au plus).</li>
+  </ul>
+  <h3>Sources</h3>
+  <ul>
+   <li>Données cartographiques : © contributeurs OpenStreetMap (licence ODbL). Fond de carte : © CARTO.</li>
+   <li>Calcul d'itinéraire : Valhalla, serveur public valhalla1.openstreetmap.de (FOSSGIS e.V.).</li>
+   <li>Géocodage : Nominatim (OpenStreetMap Foundation), Photon (Komoot) en secours.</li>
+  </ul>
+ </article></main>

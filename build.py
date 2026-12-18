@@ -1,0 +1,10 @@
+import pathlib
+v=pathlib.Path('vendor/node_modules')
+h=pathlib.Path('app.html').read_text()
+def js(p): return (v/p).read_text().replace('</script','<\\/script')
+h=h.replace('/*LEAFLET_CSS*/',(v/'leaflet/dist/leaflet.css').read_text())
+h=h.replace('/*LEAFLET_JS*/',js('leaflet/dist/leaflet.js'))
+h=h.replace('/*TURF_JS*/',js('@turf/turf/turf.min.js'))
+h=h.replace('/*H2C_JS*/',js('html2canvas/dist/html2canvas.min.js'))
+pathlib.Path('Comparateur taxi VTC Lyon.html').write_text(h)
+print(len(h))
