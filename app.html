@@ -885,7 +885,8 @@ function anonLabel(s){if(/^Point /.test(s))return 'Point placé sur la carte';
  return parts.slice(0,2).join(', ').slice(0,70)||'Lieu sans nom'}
 async function maybeRecord(x){const u=clsURL();if(!u||x.fallback)return;
  try{await loadRemote();
-  const e={o:anonLabel(x.a.label),d:anonLabel(x.b.label),oc:[r4(x.a.lat),r4(x.a.lon)],dc:[r4(x.b.lat),r4(x.b.lon)],z:ztlActive(x.d),t0:+x.taxi.min0.toFixed(2),v0:+x.vtc.min0.toFixed(2),tkm:+x.taxi.km.toFixed(2),vkm:+x.vtc.km.toFixed(2)};
+  const lab=async q=>{let s=anonLabel(q.label);if(s==='Point placé sur la carte'){try{await throttle('nom',1100);const j=await (await fetchRetry('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr&lat='+q.lat+'&lon='+q.lon)).json();const A=j.address||{};const r=A.road||A.pedestrian||A.square||A.footway;if(r)s=(r+(A.suburb||A.quarter?', '+(A.quarter||A.suburb):'')).slice(0,70)}catch(err){}}return s};
+  const e={o:await lab(x.a),d:await lab(x.b),oc:[r4(x.a.lat),r4(x.a.lon)],dc:[r4(x.b.lat),r4(x.b.lon)],z:ztlActive(x.d),t0:+x.taxi.min0.toFixed(2),v0:+x.vtc.min0.toFixed(2),tkm:+x.taxi.km.toFixed(2),vkm:+x.vtc.km.toFixed(2)};
   if(!(e.v0-e.t0>0.05))return;const L=allEntries();if(L.some(y=>ckey(y)===ckey(e)))return;
   const z=e.z?'on':'off',enters=Object.keys(MET).some(m=>{if(e.tkm<MET[m].min)return false;const R=ranked(L,m,z);return R.length<50||MET[m].f(e)>MET[m].f(R[49])});
   if(!enters)return;
