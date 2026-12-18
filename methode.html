@@ -9,12 +9,12 @@
   <h3>Ce que fait l'outil</h3>
   <p>Pour un départ, une arrivée, une date et une heure, l'outil calcule quatre trajets et les compare :</p>
   <ul>
-   <li><b>Taxi 1</b> : le trajet le plus rapide. Le taxi peut passer par la rue Grenette et par la ZTL.</li>
-   <li><b>Taxi 2</b> : le trajet le plus rapide sans la rue Grenette. Le taxi peut passer par la ZTL.</li>
-   <li><b>VTC 1</b> : le trajet le plus rapide en respectant les interdictions faites aux VTC.</li>
-   <li><b>VTC 2</b> : le trajet le plus court en distance pour le VTC.</li>
+   <li><b>Taxi 1</b> : le trajet le plus court en distance. Le taxi peut passer par la rue Grenette et par la ZTL.</li>
+   <li><b>Taxi 2</b> : le trajet le plus court sans la rue Grenette. Le taxi peut passer par la ZTL.</li>
+   <li><b>VTC 1</b> : le trajet le plus court en respectant les interdictions faites aux VTC.</li>
+   <li><b>VTC 2</b> : le trajet le plus rapide en respectant ces interdictions, même s'il fait plus de kilomètres.</li>
   </ul>
-  <p>Le chiffre principal compare <b>Taxi 1 et VTC 1</b>, les deux trajets les plus rapides : minutes et kilomètres de plus pour le VTC, en valeur et en pourcentage, avec une estimation du CO2. Le taxi a le droit de prendre tous les trajets permis au VTC : l'outil les lui propose aussi et retient le plus rapide. Le taxi ne peut donc jamais apparaître plus lent que le VTC.</p>
+  <p>Le chiffre principal compare le <b>temps le plus rapide de chaque côté</b> : pour le VTC, le VTC 2 ; pour le taxi, le plus rapide des trajets qu'un taxi a le droit de prendre, ceux du VTC compris (en pratique, presque toujours le Taxi 1). Le taxi ne peut donc jamais apparaître plus lent que le VTC. Le résultat donne les minutes et les kilomètres de plus pour le VTC, en valeur et en pourcentage, avec une estimation du CO2.</p>
 
   <h3>Règles appliquées</h3>
   <ul>
