@@ -6,6 +6,7 @@
 </head><body>
  <div class="prose" id="methode">
   <h2>Méthode et limites</h2>
+  <p>Outil réalisé par les bénévoles de l'ACIL (Association des chauffeurs indépendants lyonnais), version du 18 décembre 2026. Il sert à mesurer, trajet par trajet, l'effet de l'arrêté sur la rue Grenette et de la ZTL de la Presqu'île sur les VTC, comparés aux taxis.</p>
   <h3>Ce que fait l'outil</h3>
   <p>Pour un départ, une arrivée, une date et une heure, l'outil calcule quatre trajets et les compare :</p>
   <ul>
@@ -35,14 +36,15 @@
    <li><b>Circulation moyenne (par défaut)</b> : ce temps est allongé selon la circulation moyenne à Lyon au jour de la semaine et à l'heure choisis, d'après le TomTom Traffic Index 2025 (ville de Lyon, grille heure par heure). Par exemple +95 % le jeudi à 17 h, +51 % le samedi à 19 h 15, presque rien la nuit. Les jours fériés suivent le dimanche. Ce mode marche pour toutes les dates, passées comme futures.</li>
    <li><b>Trafic prévu par Google</b> (si l'ACIL l'a activé) : Google calcule, pour ce départ, cette arrivée, ce jour et cette heure, le temps en voiture avec et sans trafic. Le rapport des deux donne l'embouteillage prévu (par exemple +40 %), appliqué aux quatre trajets. Google ne sert pas à tracer les trajets, car il ne connaît ni l'accès des taxis à la rue Grenette ni les horaires de la ZTL. Google ne prévoit le trafic que pour une date à venir : pour une date passée, l'outil utilise la circulation moyenne.</li>
    <li>Dans les deux cas, le même pourcentage s'applique au taxi et au VTC : l'écart grandit avec la longueur du détour imposé au VTC.</li>
-   <li><b>L'écart selon l'heure</b> : pour la date choisie, le graphique refait le calcul pour chaque heure de la journée, avec la circulation moyenne de chaque heure, en tenant compte des heures où la ZTL est active. Avec Google, seule l'heure choisie est calculée par Google.</li>
    <li><b>CO2</b> : distance × 200 g/km (véhicule thermique). C'est une estimation, pas une mesure.</li>
   </ul>
 
   <h3>Limites à connaître</h3>
   <ul>
    <li>Les temps sont des estimations : une moyenne annuelle avec TomTom, une prévision avec Google. Ils ne décrivent pas un bouchon précis, un accident ou des travaux.</li>
-   <li>Le moteur choisit son propre chemin ; Waze, Google Maps ou un chauffeur peuvent en prendre un autre. C'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
+   <li><b>Estimation prudente</b> : les temps sont des moyennes calculées par ordinateur. Ils ne comptent ni les feux, ni les livraisons en double file, ni les bouchons d'un soir de fête. En conditions réelles, les trajets peuvent être nettement plus longs, et c'est le VTC, contraint au détour le plus long, qui perd le plus de temps.</li>
+   <li>Le moteur choisit son propre chemin ; Waze, Google Maps ou un chauffeur peuvent en prendre un autre. Le trajet « le plus court » suit les sens uniques : il peut faire un crochet (par exemple remonter un quai avant de traverser). C'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
+   <li><b>Données personnelles</b> : rien n'est conservé. Les adresses saisies sont envoyées aux services de recherche d'adresse et de calcul (OpenStreetMap, et Google si « Trafic prévu » est choisi) seulement pour faire le calcul.</li>
    <li>OpenStreetMap n'est pas toujours à jour ; le périmètre officiel de la ZTL date du 22 janvier 2025 et devra être mis à jour si la Métropole le modifie.</li>
    <li>La recherche d'adresse peut se tromper de numéro : l'adresse retenue figure sur la fiche, à vérifier.</li>
    <li>Serveurs publics gratuits : pas de garantie de disponibilité.</li>
@@ -55,9 +57,8 @@
    <li>Rue Grenette : arrêté du maire de Lyon n° 47000-2026-07 du 8 décembre 2026.</li>
    <li>Calcul des trajets : Valhalla et OSRM, serveurs publics de FOSSGIS e.V.</li>
    <li>Circulation moyenne : TomTom Traffic Index 2025, Lyon. Trafic prévu : Google Routes API.</li>
-   <li>Recherche d'adresse : Nominatim (OpenStreetMap Foundation), Photon (Komoot) en secours.</li>
+   <li>Recherche et suggestions d'adresses : Photon (Komoot) et Nominatim (OpenStreetMap Foundation).</li>
   </ul>
  </div>
-
 <p style="text-align:center;font-size:13px"><a href="./">Retour à l'outil</a></p>
 </body></html>

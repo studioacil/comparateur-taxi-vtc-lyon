@@ -726,6 +726,11 @@ section[data-tab] h3{font-size:15px;margin:22px 0 6px;font-weight:700}
 .field input{width:100%;height:46px;border:1px solid var(--line);background:var(--wash);border-radius:var(--r-ctl);padding:0 44px 0 12px;font-size:15px}
 .field input:focus{background:#fff;border-color:var(--vtc);outline:none;box-shadow:0 0 0 3px var(--vtc-soft)}
 .field .ic{position:absolute;right:4px;top:4px}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:#fff;border-radius:12px;box-shadow:var(--shadow);max-height:300px;overflow:auto}
+.sugg li{padding:8px 10px;border-radius:8px;cursor:pointer}
+.sugg li b{display:block;font-size:14px;font-weight:600}
+.sugg li small{display:block;font-size:12px;color:var(--mute)}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--wash)}
 .ic{width:38px;height:38px;border:0;border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink2)}
 .ic:hover{background:#e4e8ee}
 .ic[aria-pressed=true]{background:var(--vtc-soft);color:var(--vtc-edge)}
@@ -757,6 +762,9 @@ section[data-tab] h3{font-size:15px;margin:22px 0 6px;font-weight:700}
 .chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
 .chip.ztl{background:var(--ztl-soft);color:var(--ztl)}
 .chip.stop{background:var(--stop-soft);color:var(--stop)}
+.summary{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:12px;background:var(--wash);font-size:13.5px}
+#panel.done .when2,#panel.done .engine,#panel.done #ctx,#panel.done #go{display:none}
+#panel.done #fiche{margin-top:10px;padding-top:12px}
 .primary{width:100%;margin-top:14px;height:48px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:15.5px;cursor:pointer}
 .primary:hover{background:#2c3446}
 .primary:disabled{opacity:.6;cursor:wait}
@@ -782,7 +790,7 @@ section[data-tab] h3{font-size:15px;margin:22px 0 6px;font-weight:700}
 #fiche{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
 .empty{color:var(--mute);font-size:14px}
 .verdict{display:flex;align-items:center;gap:16px}
-.plaque{flex:none;width:104px;height:104px;border-radius:50%;background:#fff;border:11px solid var(--stop);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:.9}
+.plaque{flex:none;width:96px;height:96px;border-radius:50%;background:#fff;border:8px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:.9}
 .plaque.flat{border-color:#aab2bf}
 .plaque b{font-size:34px;font-weight:800;font-variation-settings:"wdth" 118;letter-spacing:-.02em}
 .plaque span{font-size:12px;font-weight:700;color:var(--ink2);margin-top:3px}
@@ -818,6 +826,9 @@ summary{cursor:pointer;font-weight:700;font-size:14px;list-style-position:outsid
 .rules{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px}
 .rules li{display:flex;gap:8px;padding:6px 0;align-items:baseline}
 .rules li .chip{flex:none}
+.meth{margin:8px 0 0;font-size:13px;color:var(--ink2);line-height:1.45}
+.caution{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:#fff8e6;border:1px solid #f0d48a;font-size:13px;line-height:1.45;color:#4a3a10}
+.credit{margin:18px 0 0;font-size:12px;color:var(--mute)}
 .streets{font-size:13px;color:var(--ink2);margin:8px 0 0}
 .note{font-size:12px;color:var(--mute);margin:16px 0 0;line-height:1.45}
 .exports{display:flex;gap:8px;margin-top:16px}
@@ -914,14 +925,14 @@ body.fiche .tiles-soft{filter:none}
   <span><i class="sw v"></i>VTC 1 : le plus court</span>
   <span><i class="sw v2"></i>VTC 2 : le plus rapide</span>
   <span><i class="sw z"></i>ZTL</span>
-  <span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="#fff" stroke="#d52b1e" stroke-width="2.6"/></svg>Interdit VTC</span>
+  <span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="#fff" stroke="#d52b1e" stroke-width="2.6"/></svg>Rue Grenette fermée aux VTC</span>
  </div>
  <div id="pickhint" hidden></div>
 
  <aside id="panel" data-wide="false">
   <header class="ph">
-   <svg class="sign" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19.5" fill="#fff" stroke="#d52b1e" stroke-width="6"/><text x="23" y="27.6" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="12.5" fill="#1c2230">VTC</text></svg>
-   <div><h1>Taxi ou VTC</h1><p>Le détour imposé aux VTC dans la Presqu'île de Lyon</p></div>
+   <svg class="sign" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1c2230"/><circle cx="13" cy="31" r="4.2" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M16.5 28.5C24 22 18 16 26 13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 4.2"/><path d="M31 6.5c-3.3 0-5.8 2.5-5.8 5.6 0 4 5.8 9.4 5.8 9.4s5.8-5.4 5.8-9.4c0-3.1-2.5-5.6-5.8-5.6z" fill="#fff"/><circle cx="31" cy="12.2" r="2.1" fill="#1c2230"/></svg>
+   <div><h1>Comparateur taxi / VTC</h1><p>Presqu'île de Lyon. Outil réalisé par les bénévoles de l'ACIL.</p></div>
   </header>
   <nav id="tabs" role="tablist" aria-label="Sections">
    <button role="tab" data-t="trajet" aria-selected="true">Trajet</button>
@@ -956,6 +967,7 @@ body.fiche .tiles-soft{filter:none}
    <label id="lgoogle"><input type="radio" name="eng" value="google"><b>Trafic prévu</b><small id="gsub">Google, dates à venir</small></label>
   </div>
   <div id="ctx" class="chips"></div>
+  <div class="summary" id="summary" hidden><span id="sumtxt"></span><button type="button" class="link" id="editbtn">Modifier</button></div>
   <button class="primary" id="go" type="submit">Comparer les itinéraires</button>
   <div class="status" id="st1" role="status"></div>
  </form>
@@ -966,6 +978,7 @@ body.fiche .tiles-soft{filter:none}
    <button type="button" class="ghost" id="print">Imprimer ou PDF</button>
    <button type="button" class="ghost" id="png">Image PNG</button>
   </div>
+  <p class="credit">Outil réalisé par les bénévoles de l'ACIL (Association des chauffeurs indépendants lyonnais), version du 18 décembre 2026. Aucune donnée n'est conservée : les adresses saisies servent seulement au calcul.</p>
   <p class="note" id="fnote" hidden>Méthode : quatre trajets calculés avec Valhalla et OSRM sur les données OpenStreetMap. Taxi 1 et VTC 1 : les plus courts ; Taxi 2 : le plus court sans la rue Grenette ; VTC 2 : le plus rapide. Le résultat compare le temps le plus rapide de chaque côté. Le VTC respecte l'arrêté rue Grenette n° 47000-2026-07 et la ZTL de la Presqu'île (arrêté n° 2026-ZTL-003, périmètre officiel de la Métropole de Lyon) aux heures où elle est active. Temps : rues dégagées allongées selon la circulation moyenne de l'heure à Lyon (TomTom Traffic Index 2025) ou selon le trafic prévu par Google. CO2 = distance × 200 g/km (estimation). Détails dans l'onglet Méthode.</p>
  </div>
 </section>
@@ -973,6 +986,7 @@ body.fiche .tiles-soft{filter:none}
 <section data-tab="methode" hidden>
  <div class="prose" id="methode">
   <h2>Méthode et limites</h2>
+  <p>Outil réalisé par les bénévoles de l'ACIL (Association des chauffeurs indépendants lyonnais), version du 18 décembre 2026. Il sert à mesurer, trajet par trajet, l'effet de l'arrêté sur la rue Grenette et de la ZTL de la Presqu'île sur les VTC, comparés aux taxis.</p>
   <h3>Ce que fait l'outil</h3>
   <p>Pour un départ, une arrivée, une date et une heure, l'outil calcule quatre trajets et les compare :</p>
   <ul>
@@ -1002,14 +1016,15 @@ body.fiche .tiles-soft{filter:none}
    <li><b>Circulation moyenne (par défaut)</b> : ce temps est allongé selon la circulation moyenne à Lyon au jour de la semaine et à l'heure choisis, d'après le TomTom Traffic Index 2025 (ville de Lyon, grille heure par heure). Par exemple +95 % le jeudi à 17 h, +51 % le samedi à 19 h 15, presque rien la nuit. Les jours fériés suivent le dimanche. Ce mode marche pour toutes les dates, passées comme futures.</li>
    <li><b>Trafic prévu par Google</b> (si l'ACIL l'a activé) : Google calcule, pour ce départ, cette arrivée, ce jour et cette heure, le temps en voiture avec et sans trafic. Le rapport des deux donne l'embouteillage prévu (par exemple +40 %), appliqué aux quatre trajets. Google ne sert pas à tracer les trajets, car il ne connaît ni l'accès des taxis à la rue Grenette ni les horaires de la ZTL. Google ne prévoit le trafic que pour une date à venir : pour une date passée, l'outil utilise la circulation moyenne.</li>
    <li>Dans les deux cas, le même pourcentage s'applique au taxi et au VTC : l'écart grandit avec la longueur du détour imposé au VTC.</li>
-   <li><b>L'écart selon l'heure</b> : pour la date choisie, le graphique refait le calcul pour chaque heure de la journée, avec la circulation moyenne de chaque heure, en tenant compte des heures où la ZTL est active. Avec Google, seule l'heure choisie est calculée par Google.</li>
    <li><b>CO2</b> : distance × 200 g/km (véhicule thermique). C'est une estimation, pas une mesure.</li>
   </ul>
 
   <h3>Limites à connaître</h3>
   <ul>
    <li>Les temps sont des estimations : une moyenne annuelle avec TomTom, une prévision avec Google. Ils ne décrivent pas un bouchon précis, un accident ou des travaux.</li>
-   <li>Le moteur choisit son propre chemin ; Waze, Google Maps ou un chauffeur peuvent en prendre un autre. C'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
+   <li><b>Estimation prudente</b> : les temps sont des moyennes calculées par ordinateur. Ils ne comptent ni les feux, ni les livraisons en double file, ni les bouchons d'un soir de fête. En conditions réelles, les trajets peuvent être nettement plus longs, et c'est le VTC, contraint au détour le plus long, qui perd le plus de temps.</li>
+   <li>Le moteur choisit son propre chemin ; Waze, Google Maps ou un chauffeur peuvent en prendre un autre. Le trajet « le plus court » suit les sens uniques : il peut faire un crochet (par exemple remonter un quai avant de traverser). C'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
+   <li><b>Données personnelles</b> : rien n'est conservé. Les adresses saisies sont envoyées aux services de recherche d'adresse et de calcul (OpenStreetMap, et Google si « Trafic prévu » est choisi) seulement pour faire le calcul.</li>
    <li>OpenStreetMap n'est pas toujours à jour ; le périmètre officiel de la ZTL date du 22 janvier 2025 et devra être mis à jour si la Métropole le modifie.</li>
    <li>La recherche d'adresse peut se tromper de numéro : l'adresse retenue figure sur la fiche, à vérifier.</li>
    <li>Serveurs publics gratuits : pas de garantie de disponibilité.</li>
@@ -1022,7 +1037,7 @@ body.fiche .tiles-soft{filter:none}
    <li>Rue Grenette : arrêté du maire de Lyon n° 47000-2026-07 du 8 décembre 2026.</li>
    <li>Calcul des trajets : Valhalla et OSRM, serveurs publics de FOSSGIS e.V.</li>
    <li>Circulation moyenne : TomTom Traffic Index 2025, Lyon. Trafic prévu : Google Routes API.</li>
-   <li>Recherche d'adresse : Nominatim (OpenStreetMap Foundation), Photon (Komoot) en secours.</li>
+   <li>Recherche et suggestions d'adresses : Photon (Komoot) et Nominatim (OpenStreetMap Foundation).</li>
   </ul>
  </div>
 </section>
@@ -1317,6 +1332,7 @@ const CFG=window.ACIL_CONFIG||{};
 const googleKey=()=>(CFG.cleGoogle||'').trim();
 const engineId=()=>{const r=document.querySelector('input[name=eng]:checked');return r?r.value:'estime'};
 const CO2_G_KM=200;
+const VERSION='18 décembre 2026';
 let DATASTAMP='';
 async function valStatus(){try{const j=await (await fetch(VAL+'/status')).json();if(j.tileset_last_modified){DATASTAMP=new Date(j.tileset_last_modified*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}}catch(e){}}
 
@@ -1421,7 +1437,7 @@ function renderResult(x){
  CUR=x;const g=x.co2;const T=x.taxi,V=x.vtc;const dk=V.km-T.km,dm=V.min-T.min,dc=co2kg(V.km,g)-co2kg(T.km,g);const r=x.r;
  const ratio=T.km>0?V.km/T.km:1;
  $('#ftitle').textContent=`Taxi / VTC : ${sgn(dm,0)} min et ${sgn(dk,1)} km pour le VTC`;
- $('#fmeta').innerHTML=`Trajet simulé le ${esc(dtLabel(x.d))}.<br>Départ : ${esc(x.a.label)}. Destination : ${esc(x.b.label)}.<br>Calcul fait le ${esc(x.at.toLocaleString('fr-FR'))} avec ${esc(x.eng)}${DATASTAMP&&x.eng.startsWith('Valhalla')?', données OpenStreetMap du serveur au '+esc(DATASTAMP):''}. CO2 : ${esc(g)} g/km.`;
+ $('#fmeta').innerHTML=`Trajet simulé le ${esc(dtLabel(x.d))}.<br>Départ : ${esc(x.a.label)}. Destination : ${esc(x.b.label)}.<br>Calcul fait le ${esc(x.at.toLocaleString('fr-FR'))} avec ${esc(x.eng)}${DATASTAMP&&x.eng.startsWith('Valhalla')?', données OpenStreetMap du serveur au '+esc(DATASTAMP):''}. CO2 : ${esc(g)} g/km. Outil réalisé par les bénévoles de l'ACIL, version du ${VERSION}.`;
  const rule=(on,lab,txt)=>`<li><span class="chip ${on?lab:''}"><i></i>${on?'actif':'inactif'}</span><span>${txt}</span></li>`;
  const items=[
   rule(r.decree,'stop',`Arrêté rue Grenette, du 9/12/2026 au 2/1/2027${r.decree?(r.grenetteBoxes.length?' : chaussée ouest → est retirée du réseau VTC.':' : aucune portion retirée (trajet vers l\'ouest).'):'.'}`),
@@ -1435,15 +1451,16 @@ function renderResult(x){
  $('#res').innerHTML=`
  <div class="verdict">
   <div class="plaque ${big<=0?'flat':''}" aria-hidden="true"><b class="num">${big>0?'+':''}${big}</b><span>min</span></div>
-  <div><p class="vt">${big>0?`${big} minute${big>1?'s':''} de plus pour le VTC`:big<0?'Le VTC n\'est pas plus long ici':'Aucun écart de temps'}</p>
-  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:dk<-0.05?`Le VTC roule ${fmt(-dk,1)} km de moins que le taxi, mais met plus de temps.`:'Même distance pour les deux.'} ${T.traffic==='google'?`Embouteillage prévu par Google pour ce trajet à cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}${` Comparaison du temps le plus rapide de chaque côté : ${x.hTkey[0]==='T'?'Taxi '+x.hTkey[1]:'le taxi par le trajet du VTC '+x.hTkey[1]} et VTC 2.`}</p></div>
+  <div><p class="vt">${big>0?`Le VTC met ${big} minute${big>1?'s':''} de plus que le taxi`:'Pas d\'écart de temps sur ce trajet'}</p>
+  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:dk<-0.05?`Le VTC roule ${fmt(-dk,1)} km de moins que le taxi, mais met plus de temps.`:'Même distance pour les deux.'} ${` Comparaison du temps le plus rapide de chaque côté : ${x.hTkey[0]==='T'?'Taxi '+x.hTkey[1]:'le taxi par le trajet du VTC '+x.hTkey[1]} et VTC 2.`}</p>
+  <p class="meth">${methLine(x)}</p></p></div>
  </div>
+ <p class="caution"><b>Estimation prudente.</b> Ces temps sont des moyennes calculées par ordinateur. Ils ne comptent ni les feux, ni les livraisons en double file, ni les bouchons d'un soir de fête. En conditions réelles, les trajets peuvent être nettement plus longs, et c'est le VTC, contraint au détour le plus long, qui perd le plus de temps.</p>
  <ul class="routes">${['T1','T2','V1','V2'].map(k=>routeRow(x,k)).join('')}</ul>
  <div class="dist" aria-label="Distances comparées">
   <div class="t"><span>Taxi</span><em style="width:${(100*T.km/Math.max(V.km,T.km)).toFixed(1)}%"></em><span class="num">${fmt(T.km,2)} km</span></div>
   <div class="v"><span>VTC</span><em style="width:${(100*V.km/Math.max(V.km,T.km)).toFixed(1)}%"></em><span class="num">${fmt(V.km,2)} km</span></div>
  </div>
-${profHTML(x)}
  <table class="cmp"><thead><tr><th></th><th>Distance</th><th>Temps${T.traffic==='estime'?' avec circulation':T.traffic?' avec trafic':' sans trafic'}</th><th>CO2 estimé</th></tr></thead>
   <tbody>${row('Taxi',T)}${row('VTC',V)}
   <tr class="tot"><td>Écart VTC − taxi</td><td class="num">${sgn(dk,2)} km<br><small>${pct(dk,T.km)}</small></td><td class="num">${sgn(dm,0)} min<br><small>${pct(dm,T.min)}</small></td><td class="num">${sgn(dc,2)} kg<br><small>${pct(dc,co2kg(T.km,g))}</small></td></tr></tbody></table>
@@ -1454,13 +1471,17 @@ ${profHTML(x)}
 }
 
 function routeRow(x,k){const R=x.R&&x.R[k],isT=k[0]==='T',n=k[1],name=(isT?'Taxi ':'VTC ')+n;
- const what={T1:'le plus court, rue Grenette permise',T2:'le plus court sans la rue Grenette',V1:'le plus court',V2:'le plus rapide'}[k];
+ const what={T1:'le plus court',T2:'le plus court sans la rue Grenette',V1:'le plus court',V2:'le plus rapide'}[k];
  const cls=`rt ${isT?'taxi':'vtc'}${n==='2'?' alt':''}`;
  if(!R)return `<li class="${cls}"><span class="badge">${n}</span><div class="rn">${name}<small>${what} : non calculable</small></div><div class="rm"></div></li>`;
  const via=usesGrenette(R)?'par la rue Grenette':crossesZTL(R)?'par les rues de la ZTL':(!isT&&x.r.ztlExcl?'en contournant la ZTL':'');
  const same=['T1','T2','V1','V2'].find(j=>j<k&&x.R[j]&&x.R[j].coords===R.coords);
  const tag=(k===x.hTkey||k===x.hVkey)?'<em class="cmpd">comparé</em>':'';
  return `<li class="${cls}"><span class="badge">${n}</span><div class="rn">${name} ${tag}<small>${what}${via?', '+via:''}${same?' (même trajet que '+(same[0]==='T'?'Taxi ':'VTC ')+same[1]+')':''}</small></div><div class="rm"><b class="num">${fmt(R.min,0)} min</b><span class="num">${fmt(R.km,1)} km</span></div></li>`}
+function methLine(x){const T=x.taxi,V=x.vtc,d=x.d,ct=congestion(d);const moment=`un ${JOURS[d.getDay()]} vers ${d.getHours()} h`;
+ if(T.traffic==='google'){const alt=(V.min0-T.min0)*(1+ct);return `Temps calculés avec le trafic prévu par Google pour ce jour et cette heure (+${Math.round(x.cong*100)} %). Avec la circulation moyenne d'${moment} à Lyon (TomTom 2025, +${Math.round(ct*100)} %), l'écart serait de ${sgn(alt,0)} min. Les deux méthodes ne donnent pas le même chiffre : la première est une prévision pour ce jour précis, la seconde une moyenne sur l'année.`}
+ const gOK=googleKey()&&d.getTime()>=Date.now()-60000;
+ return `Temps calculés avec la circulation moyenne d'${moment} à Lyon (+${Math.round((x.cong||0)*100)} %, TomTom 2025).${gOK?' Pour ce jour précis, le choix « Trafic prévu » (Google) peut donner un chiffre différent.':''}${x.note?' '+esc(x.note):''}`}
 function profHTML(x){const P=x.profile;if(!P)return '';
  const g=P.map(p=>p.v-p.t),mx=Math.max(1,...g),hc=x.d.getHours(),best=g.indexOf(Math.max(...g));
  const lab=x.engId==='valhalla'?'sans trafic':x.engId==='google'?'avec la circulation moyenne de chaque heure (estimation TomTom ; seule l\'heure choisie est calculée par Google)':'avec la circulation moyenne de chaque heure';
@@ -1478,6 +1499,25 @@ function show(t){document.querySelectorAll('section[data-tab]').forEach(s=>s.hid
  setTimeout(()=>map.invalidateSize(),260);try{history.replaceState(null,'','#'+t)}catch(e){}}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 if(location.hash.slice(1)==='methode')show('methode');
+
+/* ---------- Aide à la saisie des adresses (Photon, données OpenStreetMap) ---------- */
+function setupAC(inp){const list=document.createElement('ul');list.className='sugg';list.id=inp.id+'-list';list.setAttribute('role','listbox');list.hidden=true;inp.parentElement.appendChild(list);
+ inp.setAttribute('role','combobox');inp.setAttribute('aria-autocomplete','list');inp.setAttribute('aria-controls',list.id);inp.setAttribute('aria-expanded','false');inp.setAttribute('autocomplete','off');
+ let timer=null,items=[],act=-1,seq=0;
+ const close=()=>{list.hidden=true;inp.setAttribute('aria-expanded','false');act=-1};
+ const render=()=>{list.innerHTML=items.map((it,i)=>`<li role="option" id="${list.id}-${i}" data-i="${i}" aria-selected="${i===act}"><b>${esc(it.main)}</b><small>${esc(it.sub)}</small></li>`).join('');
+  list.hidden=!items.length;inp.setAttribute('aria-expanded',String(!!items.length));if(act>=0)inp.setAttribute('aria-activedescendant',`${list.id}-${act}`);else inp.removeAttribute('aria-activedescendant')};
+ const pick=i=>{const it=items[i];if(!it)return;inp.value=it.label;ls.set('geo:'+it.label.toLowerCase(),{lat:it.lat,lon:it.lon,label:it.label});close();unfold()};
+ list.addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(+li.dataset.i)}});
+ inp.addEventListener('input',()=>{unfold();clearTimeout(timer);const q=inp.value.trim();if(q.length<3||/^-?\d{1,2}\.\d+/.test(q)){items=[];render();return}
+  timer=setTimeout(async()=>{const my=++seq;try{const j=await (await fetch('https://photon.komoot.io/api/?limit=6&lang=fr&lat=45.762&lon=4.835&bbox=4.75,45.68,4.98,45.83&q='+encodeURIComponent(q))).json();if(my!==seq)return;
+   items=(j.features||[]).map(f=>{const p=f.properties||{},street=p.street?((p.housenumber?p.housenumber+' ':'')+p.street):'',main=p.name||street||p.city||'',sub=[p.name&&street?street:'',p.postcode,p.city||p.district].filter(Boolean).join(', ');
+    return{main,sub,label:[main,sub].filter(Boolean).join(', '),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}}).filter((it,i,a)=>it.main&&a.findIndex(o=>o.label===it.label)===i);act=-1;render()}catch(e){}},280)});
+ inp.addEventListener('keydown',e=>{if(list.hidden||!items.length)return;
+  if(e.key==='ArrowDown'){e.preventDefault();act=(act+1)%items.length;render()}else if(e.key==='ArrowUp'){e.preventDefault();act=(act-1+items.length)%items.length;render()}
+  else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}else if(e.key==='Escape'){close()}});
+ inp.addEventListener('blur',()=>setTimeout(close,150))}
+setupAC($('#dep'));setupAC($('#arr'));
 
 /* ---------- Sélecteur de date et d'heure ---------- */
 // Du 9 décembre 2026 (début de l'arrêté rue Grenette) au 2 janvier 2027 à 23 h 45 (fin de l'arrêté, le 3 janvier à minuit), par quart d'heure.
@@ -1518,8 +1558,12 @@ function setPick(f){pickFor=f;document.querySelectorAll('[data-pick]').forEach(b
 document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{setPick(pickFor===b.dataset.pick?null:b.dataset.pick);if(pickFor&&isMobile())$('#map').scrollIntoView({behavior:'smooth'})});
 map.on('click',e=>{if(!pickFor)return;$('#'+pickFor).value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);setPick(null);$('#st1').textContent='Point placé.'});
 $('#swap').onclick=()=>{const a=$('#dep').value;$('#dep').value=$('#arr').value;$('#arr').value=a};
+function unfold(){$('#panel').classList.remove('done');$('#summary').hidden=true}
+$('#editbtn').onclick=()=>{unfold();$('.pscroll').scrollTop=0};
 $('#f1').onsubmit=async e=>{e.preventDefault();const st=$('#st1');$('#go').disabled=true;$('#go').textContent='Calcul en cours…';
- try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m,{profile:true});renderResult(x);st.textContent='';}
+ try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m);renderResult(x);st.textContent='';
+  const eng=x.taxi.traffic==='google'?'trafic prévu par Google':'circulation moyenne';$('#sumtxt').innerHTML=`<b>${esc(dtLabel(x.d))}</b>, ${eng}`;$('#summary').hidden=false;$('#panel').classList.add('done');
+  $('.pscroll').scrollTop=0;if(isMobile())$('#f1').scrollIntoView({behavior:'smooth',block:'start'})}
  catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}finally{$('#go').disabled=false;$('#go').textContent='Comparer les itinéraires'}};
 
 /* ---------- Fiche : impression et image ---------- */
