@@ -794,9 +794,9 @@ summary{cursor:pointer;font-weight:700;font-size:14px;list-style-position:outsid
 /* ---------- Légende sur la carte ---------- */
 #legend{position:absolute;z-index:400;left:calc(var(--panel-w) + 24px);bottom:24px;background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:9px 12px;display:flex;gap:14px;font-size:12.5px;font-weight:600;color:var(--ink2)}
 #legend span{display:inline-flex;align-items:center;gap:6px}
-.sw{display:inline-block;width:22px;height:6px;border-radius:3px}
-.sw.t{background:var(--taxi);box-shadow:0 0 0 1.5px var(--taxi-edge)}
-.sw.v{background:var(--vtc);box-shadow:0 0 0 1.5px var(--vtc-edge)}
+.sw{display:inline-block;width:22px;height:8px;border-radius:4px}
+.sw.t{background:var(--taxi);border:1.5px solid var(--taxi-edge)}
+.sw.v{background:var(--vtc);border:1.5px solid var(--vtc-edge)}
 .sw.z{height:12px;width:16px;border-radius:3px;border:2px dashed var(--ztl);background:var(--ztl-soft)}
 #pickhint{position:absolute;z-index:450;top:18px;left:calc(var(--panel-w) + 24px);background:var(--ink);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600;box-shadow:var(--shadow)}
 
@@ -1262,7 +1262,7 @@ const usesGrenette=x=>x.streets.some(s=>/grenette/i.test(s));
 
 
 /* ---------- Carte ---------- */
-const map=L.map('map',{zoomControl:false,preferCanvas:false}).setView([45.7635,4.835],15);
+const map=L.map('map',{zoomControl:false,preferCanvas:false,zoomSnap:0.5}).setView([45.7635,4.835],15);
 L.control.zoom({position:'bottomright'}).addTo(map);
 const TILES=[
  {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{maxZoom:19}},
@@ -1362,8 +1362,24 @@ async function enterFiche(){document.body.classList.add('fiche');map.invalidateS
 function exitFiche(){document.body.classList.remove('fiche');setTimeout(refit,60)}
 $('#print').onclick=async()=>{if(!CUR)return;$('#st1').textContent='Préparation de la fiche…';await enterFiche();$('#st1').textContent='';window.print()};
 window.addEventListener('afterprint',()=>{if(document.body.classList.contains('fiche'))exitFiche()});
+// Image PNG : html2canvas place mal la couche SVG de Leaflet (décalage des tracés).
+// On dessine donc nous-mêmes la carte (tuiles + tracés) dans une image, aux positions réelles de l'écran,
+// puis html2canvas assemble la fiche avec cette image et les repères (départ, arrivée, étiquettes).
+async function snapMap(){const live=$('#map'),lr=live.getBoundingClientRect(),k=2;
+ const cv=document.createElement('canvas');cv.width=Math.round(lr.width*k);cv.height=Math.round(lr.height*k);const g=cv.getContext('2d');g.scale(k,k);g.fillStyle='#e9e6df';g.fillRect(0,0,lr.width,lr.height);
+ for(const im of live.querySelectorAll('img.leaflet-tile-loaded')){if(!im.complete)continue;const r=im.getBoundingClientRect();g.drawImage(im,r.left-lr.left,r.top-lr.top,r.width,r.height)}
+ for(const s of live.querySelectorAll('.leaflet-overlay-pane svg')){const r=s.getBoundingClientRect();const c=s.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',r.width);c.setAttribute('height',r.height);c.removeAttribute('style');
+  const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=()=>ko(new Error('tracés illisibles'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))});g.drawImage(im,r.left-lr.left,r.top-lr.top,r.width,r.height)}
+ return {url:cv.toDataURL('image/png'),lr}}
+function flattenMap(doc,S){const live=$('#map'),lr=S.lr,cm=doc.getElementById('map');const mp=cm.querySelector('.leaflet-map-pane');if(mp)mp.remove();
+ const flat=doc.createElement('div');flat.style.cssText=`position:absolute;left:0;top:0;width:${lr.width}px;height:${lr.height}px;overflow:hidden;z-index:1`;
+ const base=doc.createElement('img');base.src=S.url;base.style.cssText=`position:absolute;left:0;top:0;width:${lr.width}px;height:${lr.height}px`;flat.appendChild(base);
+ const add=(el,z)=>{const r=el.getBoundingClientRect();if(!r.width||r.right<lr.left||r.left>lr.right||r.bottom<lr.top||r.top>lr.bottom)return;const c=el.cloneNode(true);
+  Object.assign(c.style,{position:'absolute',left:(r.left-lr.left)+'px',top:(r.top-lr.top)+'px',width:r.width+'px',height:r.height+'px',transform:'none',margin:'0',zIndex:z});flat.appendChild(c)};
+ live.querySelectorAll('.leaflet-marker-pane > *').forEach(e=>add(e,3));live.querySelectorAll('.leaflet-tooltip-pane > *').forEach(e=>add(e,4));cm.appendChild(flat)}
 $('#png').onclick=async()=>{if(!CUR)return;$('#st1').textContent='Préparation de l\'image…';
- try{await enterFiche();const c=await html2canvas($('#app'),{useCORS:true,scale:2,backgroundColor:'#ffffff'});const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='comparaison-taxi-vtc-'+CUR.dt.replace(/[:T]/g,'-')+'.png';document.body.appendChild(a);a.click();a.remove();$('#st1').textContent='Image téléchargée.'}
+ try{await enterFiche();const S=await snapMap();const c=await html2canvas($('#app'),{useCORS:true,scale:2,backgroundColor:'#ffffff',onclone:doc=>flattenMap(doc,S)});
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='comparaison-taxi-vtc-'+CUR.dt.replace(/[:T]/g,'-')+'.png';document.body.appendChild(a);a.click();a.remove();$('#st1').textContent='Image téléchargée.'}
  catch(err){$('#st1').innerHTML='<span class="err">Export image impossible ici ('+esc(err.message)+'). Utilisez « Imprimer ou PDF ».</span>'}
  finally{exitFiche()}};
 
