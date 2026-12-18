@@ -2,5 +2,5 @@
 // Collez la clé Google entre les guillemets ci-dessous, puis enregistrez (« Commit changes »).
 // La clé doit être limitée, dans Google Cloud, au site https://studioacil.github.io/* et à « Routes API » seulement.
 window.ACIL_CONFIG = {
-  cleGoogle: ""
+  cleGoogle: "AIzaSyCDiEKDXi5DaByGp7hRFJjIwglm1JFr-kA"
 };
