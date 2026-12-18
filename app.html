@@ -117,10 +117,10 @@ code{overflow-wrap:anywhere}
   <div id="fiche">
    <h2 id="ftitle">Comparaison d'itinéraires taxi / VTC</h2>
    <p class="meta" id="fmeta">Saisissez un trajet puis cliquez sur « Comparer ».</p>
-   <div class="legend"><span><i class="dot" style="background:var(--taxi)"></i>Taxi</span><span><i class="dot" style="background:var(--vtc)"></i>VTC</span><span><i class="dot" style="background:var(--ztl)"></i>Périmètre ZTL (paramétrable)</span><span><i class="dot" style="background:#141210"></i>Rue Grenette, sens ouest → est</span></div>
+   <div class="legend"><span><i class="dot" style="background:var(--taxi)"></i>Taxi</span><span><i class="dot" style="background:var(--vtc)"></i>VTC</span><span><i class="dot" style="background:var(--ztl)"></i>Périmètre ZTL officiel</span><span><i class="dot" style="background:#141210"></i>Rue Grenette, sens ouest → est</span></div>
    <div id="map"></div>
    <div id="res"></div>
-   <p class="note" id="fnote">Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » avec exclusion de la rue Grenette (sens ouest → est) pendant l'arrêté, et de la ZTL de la Presqu'île pendant ses horaires si le VTC n'y prend ni n'y dépose de client. Temps calculés <b>sans trafic</b>. CO2 = distance × facteur d'émission (estimation). Règles appliquées telles que décrites par l'ACIL, à rapprocher du texte des arrêtés.</p>
+   <p class="note" id="fnote">Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » avec exclusion de la rue Grenette (sens ouest → est) pendant l'arrêté, et de la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires si le VTC n'y prend ni n'y dépose de client. Temps calculés <b>sans trafic</b>. CO2 = distance × facteur d'émission (estimation). Règles appliquées telles que décrites par l'ACIL, à rapprocher du texte des arrêtés.</p>
   </div>
  </div>
 </section>
@@ -167,7 +167,7 @@ code{overflow-wrap:anywhere}
   </ul>
   <h3>Limites à connaître</h3>
   <ul>
-   <li>Le <b>périmètre de la ZTL</b> par défaut est un tracé approximatif dessiné pour l'outil. Il doit être vérifié et, si besoin, corrigé dans l'onglet Paramètres (déplacement des points) à partir du plan officiel. Les résultats en dépendent directement.</li>
+   <li>Le <b>périmètre de la ZTL</b> est le tracé officiel publié par la Métropole de Lyon en données ouvertes (data.grandlyon.com, 54,7 ha), dont la forme correspond à la carte de l'annexe 1 de l'arrêté n° 2026-ZTL-003 du 8 décembre 2026. Ce jeu de données date du 22 janvier 2025 : si la Métropole modifie le périmètre, il faudra le mettre à jour. La rue Grenette et la place des Cordeliers, situées dans ce périmètre, restent ouvertes au VTC (article 3 de l'arrêté).</li>
    <li>OpenStreetMap peut ne pas être à jour : la fiche de chaque calcul indique la date des données du serveur et ce qu'OSM dit de la rue Grenette (onglet Paramètres).</li>
    <li>Le moteur choisit le chemin le plus court en temps selon son propre modèle ; Waze, Google ou un chauffeur peuvent choisir autrement. Des écarts de quelques minutes ou de quelques centaines de mètres sont normaux ; c'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
    <li>Le géocodage (Nominatim / Photon) peut placer une adresse au mauvais numéro : l'adresse retenue est affichée sur la fiche, à contrôler.</li>
@@ -199,7 +199,7 @@ code{overflow-wrap:anywhere}
   </div>
 
   <h3>Périmètre de la ZTL</h3>
-  <p class="hint">Tracé approximatif par défaut. Cliquez sur « Modifier sur la carte » : des poignées apparaissent sur la carte de l'onglet « Un trajet » ; déplacez-les, puis revenez ici pour enregistrer. Vous pouvez aussi coller un tracé (liste JSON de points [latitude, longitude]).</p>
+  <p class="hint">Tracé officiel par défaut (Métropole de Lyon, données ouvertes, conforme à l'annexe 1 de l'arrêté n° 2026-ZTL-003). Ne le modifiez que pour une simulation. Cliquez sur « Modifier sur la carte » : des poignées apparaissent sur la carte de l'onglet « Un trajet » ; déplacez-les, puis revenez ici pour enregistrer. Vous pouvez aussi coller un tracé (liste JSON de points [latitude, longitude]).</p>
   <div class="acts">
    <button class="b s" id="ztledit" type="button">Modifier sur la carte</button>
    <button class="b s" id="ztlsave" type="button">Enregistrer le tracé</button>
@@ -236,13 +236,16 @@ const pad=n=>String(n).padStart(2,'0');
 
 /* ---------- Règles ---------- */
 const DECREE={from:'2026-12-09',to:'2027-01-02'};
-// Tracé ZTL par défaut : APPROXIMATIF, [lat, lon]
-const ZTL_DEFAULT=[[45.7596,4.8303],[45.7612,4.8308],[45.7626,4.8314],[45.7642,4.8318],[45.7656,4.8318],[45.7666,4.8325],[45.7667,4.8352],[45.7664,4.8372],[45.7645,4.8374],[45.7628,4.8372],[45.7610,4.8366],[45.7597,4.8350]];
+// Tracé ZTL officiel, [lat, lon] : jeu de données « Périmètre de la zone à trafic limité de la Presqu'île de Lyon »
+// (Métropole de Lyon, data.grandlyon.com, couche pvo_patrimoine_voirie.ztl, mise à jour du 22/01/2025, 54,7 ha),
+// conforme à la carte de l'annexe 1 de l'arrêté n° 2026-ZTL-003 du 8 décembre 2026.
+const ZTL_SOURCE='Métropole de Lyon (data.grandlyon.com), conforme à l\'annexe 1 de l\'arrêté n° 2026-ZTL-003';
+const ZTL_DEFAULT=[[45.75812,4.833691],[45.758326,4.832917],[45.758611,4.831766],[45.759108,4.830058],[45.759475,4.830439],[45.75964,4.830155],[45.760593,4.83108],[45.760608,4.831144],[45.76102,4.831551],[45.761163,4.831657],[45.761217,4.831447],[45.761571,4.831651],[45.762509,4.832006],[45.763103,4.832067],[45.763261,4.832062],[45.763779,4.832105],[45.764551,4.831989],[45.764907,4.831808],[45.76523,4.831536],[45.765505,4.831343],[45.76556,4.83169],[45.765611,4.831665],[45.765549,4.831282],[45.766005,4.830901],[45.766622,4.830447],[45.766955,4.831788],[45.766965,4.83187],[45.767066,4.83183],[45.767419,4.831683],[45.767513,4.832183],[45.76809,4.832081],[45.768512,4.831922],[45.76886,4.831797],[45.768944,4.832234],[45.768601,4.832356],[45.768626,4.832644],[45.76872,4.832637],[45.768729,4.832726],[45.769034,4.832639],[45.769495,4.835015],[45.76905,4.835223],[45.769523,4.835855],[45.769579,4.835884],[45.76961,4.835865],[45.769872,4.835994],[45.770171,4.836324],[45.769547,4.836893],[45.769702,4.837269],[45.769531,4.837341],[45.769286,4.837393],[45.769084,4.837402],[45.768876,4.837422],[45.768897,4.83777],[45.767758,4.837826],[45.766194,4.838002],[45.766154,4.836776],[45.765377,4.836839],[45.76512,4.836831],[45.765033,4.836815],[45.764987,4.836821],[45.764567,4.836783],[45.763623,4.836737],[45.763515,4.836726],[45.763515,4.836389],[45.763354,4.836384],[45.763045,4.836518],[45.762233,4.836908],[45.762161,4.836985],[45.761774,4.836679],[45.761102,4.836148],[45.761076,4.836184],[45.761044,4.836942],[45.760221,4.836967],[45.760217,4.836901],[45.760103,4.836897],[45.760086,4.837539],[45.759963,4.837607],[45.759395,4.837468],[45.759321,4.837392],[45.759014,4.837234],[45.758557,4.83698],[45.758159,4.836826],[45.757812,4.836694],[45.757383,4.836509],[45.757828,4.834813]];
 // Rue Grenette par défaut si Overpass ne répond pas : APPROXIMATIF
 const GRENETTE_DEFAULT=[{id:0,tags:{name:'Rue Grenette (tracé de secours approximatif)'},geometry:[{lat:45.7624,lon:4.8304},{lat:45.7627,lon:4.8317},{lat:45.7631,lon:4.8331},{lat:45.7634,lon:4.8343},{lat:45.7637,lon:4.8354}]}];
 const CORDELIERS_DEFAULT=[45.7637,4.8362];
 
-let ZTL=ls.get('ztl')||ZTL_DEFAULT;
+let ZTL=ls.get('ztl_v2')||ZTL_DEFAULT;
 let OSM={grenette:GRENETTE_DEFAULT,others:[],ztlHits:[],source:'défaut'};
 
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -357,7 +360,7 @@ const usesGrenette=x=>x.streets.some(s=>/grenette/i.test(s));
 const map=L.map('map',{preferCanvas:false}).setView([45.7635,4.835],14);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,crossOrigin:'anonymous',attribution:'© contributeurs OpenStreetMap, © CARTO'}).addTo(map);
 const gZ=L.layerGroup().addTo(map),gG=L.layerGroup().addTo(map),gR=L.layerGroup().addTo(map),gE=L.layerGroup().addTo(map);
-function drawZTL(){gZ.clearLayers();L.polygon(ZTL,{color:'#b26b00',weight:2,dashArray:'6 5',fillOpacity:.10}).bindTooltip('ZTL (tracé paramétrable)').addTo(gZ);$('#ztljson').value=JSON.stringify(ZTL)}
+function drawZTL(){gZ.clearLayers();L.polygon(ZTL,{color:'#b26b00',weight:2,dashArray:'6 5',fillOpacity:.10}).bindTooltip('ZTL : périmètre officiel (Métropole de Lyon)').addTo(gZ);$('#ztljson').value=JSON.stringify(ZTL)}
 function drawGrenette(){gG.clearLayers();for(const w of OSM.grenette){const dir=wayDir(w);L.polyline(w.geometry.map(p=>[p.lat,p.lon]),{color:'#141210',weight:dir==='W'?3:6,opacity:dir==='W'?.45:.9,dashArray:dir==='W'?'4 6':null}).bindTooltip('Rue Grenette — '+(dir==='E'?'sens ouest → est':dir==='W'?'sens est → ouest':'double sens')+(w.id?' (OSM way '+w.id+')':'')).addTo(gG)}}
 let editing=false,handles=[],LASTB=null;
 const refit=()=>{map.invalidateSize();if(LASTB)map.fitBounds(LASTB,{padding:[20,20],animate:false})};
@@ -456,9 +459,9 @@ $('#herekey').onchange=()=>ls.set('herekey',$('#herekey').value);
 $('#co2').onchange=()=>ls.set('co2',$('#co2').value);
 {const e=ls.get('eng');if(e){$('#eng').value=e;$('#herebox').hidden=e!=='here'}const k=ls.get('herekey');if(k)$('#herekey').value=k;const c=ls.get('co2');if(c)$('#co2').value=c;const l=ls.get('last');if(l){$('#dep').value=l.dep;$('#arr').value=l.arr;$('#dt').value=l.dt;ctx()}}
 $('#ztledit').onclick=toggleEdit;
-$('#ztlsave').onclick=()=>{ls.set('ztl',ZTL);if(editing)toggleEdit();$('#st4').textContent='Tracé enregistré dans ce navigateur.'};
-$('#ztlreset').onclick=()=>{ZTL=JSON.parse(JSON.stringify(ZTL_DEFAULT));ls.set('ztl',null);if(editing)toggleEdit();drawZTL();$('#st4').textContent='Tracé par défaut rétabli.'};
-$('#ztlapply').onclick=()=>{try{const v=JSON.parse($('#ztljson').value);if(!Array.isArray(v)||v.length<3||!v.every(p=>Array.isArray(p)&&p.length>=2&&isFinite(p[0])&&isFinite(p[1])))throw new Error('format attendu : [[lat, lon], …]');ZTL=v.map(p=>[+p[0],+p[1]]);ls.set('ztl',ZTL);drawZTL();$('#st4').textContent='Tracé appliqué et enregistré.'}catch(e){$('#st4').innerHTML='<span class="err">'+esc(e.message)+'</span>'}};
+$('#ztlsave').onclick=()=>{ls.set('ztl_v2',ZTL);if(editing)toggleEdit();$('#st4').textContent='Tracé enregistré dans ce navigateur.'};
+$('#ztlreset').onclick=()=>{ZTL=JSON.parse(JSON.stringify(ZTL_DEFAULT));ls.set('ztl_v2',null);if(editing)toggleEdit();drawZTL();$('#st4').textContent='Tracé par défaut rétabli.'};
+$('#ztlapply').onclick=()=>{try{const v=JSON.parse($('#ztljson').value);if(!Array.isArray(v)||v.length<3||!v.every(p=>Array.isArray(p)&&p.length>=2&&isFinite(p[0])&&isFinite(p[1])))throw new Error('format attendu : [[lat, lon], …]');ZTL=v.map(p=>[+p[0],+p[1]]);ls.set('ztl_v2',ZTL);drawZTL();$('#st4').textContent='Tracé appliqué et enregistré.'}catch(e){$('#st4').innerHTML='<span class="err">'+esc(e.message)+'</span>'}};
 
 /* ---------- OpenStreetMap (Overpass) ---------- */
 const KEYTAGS=['highway','oneway','lanes','access','motor_vehicle','motorcar','vehicle','psv','bus','taxi','oneway:psv','oneway:bus','busway','lanes:psv','lanes:bus','lanes:taxi','motor_vehicle:conditional','access:conditional','maxspeed'];
