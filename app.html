@@ -55,6 +55,33 @@ button,input,select,textarea{font:inherit;color:inherit}
 section[data-tab]>h2{font-size:19px;margin:0 0 6px;font-weight:750;font-variation-settings:"wdth" 108}
 section[data-tab] h3{font-size:15px;margin:22px 0 6px;font-weight:700}
 
+
+/* ---------- Classements ---------- */
+.cls h3{margin-top:26px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.facts div{background:var(--wash);border-radius:12px;padding:10px 12px}
+.facts b{display:block;font-size:24px;line-height:1.1;font-weight:800;font-variation-settings:"wdth" 112}
+.facts span{font-size:12.5px;color:var(--mute);line-height:1.3;display:block;margin-top:3px}
+@media (max-width:560px){.facts{grid-template-columns:1fr}}
+.prec{margin:16px 0 0;padding:12px 14px;border-left:4px solid var(--ink);background:var(--wash);border-radius:0 12px 12px 0;font-size:14px}
+.prec p{margin:0 0 6px}.prec p:last-child{margin:0}
+.seg{display:inline-flex;background:var(--wash);border-radius:999px;padding:3px;margin:4px 0 8px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13.5px;color:var(--mute);cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(28,34,48,.18)}
+ol.rank{list-style:none;margin:0;padding:0;counter-reset:rk}
+ol.rank li{counter-increment:rk;border-top:1px solid var(--line)}
+ol.rank li:last-child{border-bottom:1px solid var(--line)}
+ol.rank button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;width:100%;padding:9px 4px;cursor:pointer;border-radius:8px}
+ol.rank button:hover{background:var(--wash)}
+ol.rank button:focus-visible{outline:3px solid var(--vtc);outline-offset:-2px}
+ol.rank button::before{content:counter(rk);grid-row:1/3;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.rk-t{font-weight:650;font-size:14.5px}
+.rk-s{grid-column:2;font-size:12.5px;color:var(--mute)}
+.rk-v{grid-row:1/3;grid-column:3;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right}
+.rk-v small{display:block;font-size:11.5px;font-weight:600;color:var(--mute)}
+.ztag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--ztl-soft);color:var(--ztl);vertical-align:1px;margin-left:4px}
+.ztag.off{background:var(--wash);color:var(--mute)}
+
 /* ---------- Saisie départ / arrivée ---------- */
 .od{display:grid;grid-template-columns:22px minmax(0,1fr) 40px;gap:0 8px;align-items:center}
 .rail{grid-row:1/3;align-self:stretch;display:flex;flex-direction:column;align-items:center;padding:16px 0}
@@ -113,6 +140,8 @@ section[data-tab] h3{font-size:15px;margin:22px 0 6px;font-weight:700}
 .status{font-size:13.5px;color:var(--mute);min-height:1.3em;margin-top:8px}
 .err{color:var(--stop);font-weight:600}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.okmsg{color:var(--ok);font-weight:600}
+#rkMore{margin-top:8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 
 /* ---------- Choix du calcul ---------- */
@@ -275,6 +304,7 @@ body.fiche .tiles-soft{filter:none}
   </header>
   <nav id="tabs" role="tablist" aria-label="Sections">
    <button role="tab" data-t="trajet" aria-selected="true">Trajet</button>
+   <button role="tab" data-t="classements" aria-selected="false">Classements</button>
    <button role="tab" data-t="methode" aria-selected="false">Méthode</button>
   </nav>
   <div class="pscroll">
@@ -317,8 +347,34 @@ body.fiche .tiles-soft{filter:none}
    <button type="button" class="ghost" id="print">Imprimer ou PDF</button>
    <button type="button" class="ghost" id="png">Image PNG</button>
   </div>
-  <p class="credit">Outil réalisé par les bénévoles de l'ACIL (Association des chauffeurs indépendants lyonnais), version du 18 décembre 2026. Aucune donnée n'est conservée : les adresses saisies servent seulement au calcul.</p>
+  <p class="credit">Outil réalisé par les bénévoles de l'ACIL (Association des chauffeurs indépendants lyonnais), version du 18 décembre 2026. Les adresses saisies servent au calcul. Si un trajet entre dans les classements, il est enregistré sans donnée personnelle : nom de rue sans numéro et position arrondie à 50 m.</p>
   <p class="note" id="fnote" hidden>Méthode : quatre trajets calculés avec Valhalla et OSRM sur les données OpenStreetMap. Taxi 1 et VTC 1 : les plus courts ; Taxi 2 : le plus court sans la rue Grenette ; VTC 2 : le plus rapide. Le résultat compare le temps le plus rapide de chaque côté. Le VTC respecte l'arrêté rue Grenette n° 47000-2026-07 et la ZTL de la Presqu'île (arrêté n° 2026-ZTL-003, périmètre officiel de la Métropole de Lyon) aux heures où elle est active. Temps : rues dégagées allongées selon la circulation moyenne de l'heure à Lyon (TomTom Traffic Index 2025) ou selon le trafic prévu par Google. CO2 = distance × 200 g/km (estimation). Détails dans l'onglet Méthode.</p>
+ </div>
+</section>
+
+<section data-tab="classements" hidden>
+ <div class="prose cls">
+  <h2>Classements</h2>
+  <p>Depuis le 9 décembre 2026 et jusqu'au 2 janvier 2027, les VTC ne peuvent plus emprunter la rue Grenette dans le sens ouest-est. Les taxis, eux, le peuvent toujours. Le soir, la nuit et le week-end, la ZTL de la Presqu'île est aussi fermée aux VTC qui la traversent. Ces classements montrent les trajets et les créneaux où l'écart entre un taxi et un VTC est le plus grand.</p>
+  <div class="facts" id="clsFacts"></div>
+  <div class="prec">
+   <p><b>Le précédent des 15 minutes.</b> En 2014, un décret obligeait les VTC à attendre au moins 15 minutes entre la réservation et la prise en charge du client. Saisi en urgence par des sociétés de VTC, le juge des référés du Conseil d'État a suspendu ce décret le 5 février 2014 (ordonnance n° 374524). Il a relevé que la rapidité de prise en charge est un élément décisif pour l'activité des VTC. Le Conseil d'État a ensuite annulé le décret le 17 décembre 2014 (décision n° 374525).</p>
+   <p>Ici, le temps perdu ne se situe pas avant la course mais pendant : il s'ajoute au trajet du client, à chaque course concernée, en pleine période des fêtes.</p>
+  </div>
+
+  <h3>Les trajets les plus pénalisés</h3>
+  <div class="seg" role="group" aria-label="Critère de classement" data-for="m"><button type="button" data-v="pt" aria-pressed="true">% de temps</button><button type="button" data-v="mn" aria-pressed="false">Minutes</button><button type="button" data-v="pk" aria-pressed="false">% de km</button><button type="button" data-v="km" aria-pressed="false">Kilomètres</button></div>
+  <div class="seg" role="group" aria-label="État de la ZTL" data-for="z"><button type="button" data-v="on" aria-pressed="true">ZTL interdite aux VTC</button><button type="button" data-v="off" aria-pressed="false">ZTL ouverte</button></div>
+  <p class="hint" id="rkHint"></p>
+  <ol class="rank" id="rkM"></ol>
+  <button type="button" class="link" id="rkMore">Afficher les 50 premiers</button>
+
+  <h3>Les pires créneaux horaires</h3>
+  <p class="hint">Pour chaque heure de la période, le trajet le plus pénalisé et l'écart en minutes. Plus la circulation est dense, plus l'écart grandit.</p>
+  <div class="seg" role="group" aria-label="Créneaux" data-for="s"><button type="button" data-v="all" aria-pressed="true">Tous</button><button type="button" data-v="on" aria-pressed="false">Avec ZTL</button><button type="button" data-v="off" aria-pressed="false">Sans ZTL</button></div>
+  <ol class="rank" id="rkS"></ol>
+
+  <p class="note" id="clsNote"></p>
  </div>
 </section>
 
@@ -363,7 +419,7 @@ body.fiche .tiles-soft{filter:none}
    <li>Les temps sont des estimations : une moyenne annuelle avec TomTom, une prévision avec Google. Ils ne décrivent pas un bouchon précis, un accident ou des travaux.</li>
    <li><b>Estimation prudente</b> : les temps sont des moyennes calculées par ordinateur. Ils ne comptent ni les feux, ni les livraisons en double file, ni les bouchons d'un soir de fête. En conditions réelles, les trajets peuvent être nettement plus longs, et c'est le VTC, contraint au détour le plus long, qui perd le plus de temps.</li>
    <li>Le moteur choisit son propre chemin ; Waze, Google Maps ou un chauffeur peuvent en prendre un autre. Le trajet « le plus court » suit les sens uniques : il peut faire un crochet (par exemple remonter un quai avant de traverser). C'est l'ordre de grandeur de l'écart taxi / VTC qui compte.</li>
-   <li><b>Données personnelles</b> : rien n'est conservé. Les adresses saisies sont envoyées aux services de recherche d'adresse et de calcul (OpenStreetMap, et Google si « Trafic prévu » est choisi) seulement pour faire le calcul.</li>
+   <li><b>Données personnelles</b> : les adresses saisies sont envoyées aux services de recherche d'adresse et de calcul (OpenStreetMap, et Google si « Trafic prévu » est choisi) pour faire le calcul. Quand un trajet entre dans le top 50 d'un des classements, il est enregistré pour l'onglet Classements, sans donnée personnelle : nom de la rue sans numéro, position arrondie à environ 50 m, temps et distances. Aucune adresse exacte, aucune adresse IP, aucun identifiant n'est enregistré. L'ACIL peut retirer un trajet à tout moment.</li>
    <li>OpenStreetMap n'est pas toujours à jour ; le périmètre officiel de la ZTL date du 22 janvier 2025 et devra être mis à jour si la Métropole le modifie.</li>
    <li>La recherche d'adresse peut se tromper de numéro : l'adresse retenue figure sur la fiche, à vérifier.</li>
    <li>Serveurs publics gratuits : pas de garantie de disponibilité.</li>
@@ -389,6 +445,7 @@ body.fiche .tiles-soft{filter:none}
 <script>/*TURF_JS*/</script>
 <script>/*H2C_JS*/</script>
 <script src="config.js"></script>
+<script src="classements-data.js"></script>
 <script>
 {
 const VAL='https://valhalla1.openstreetmap.de';
@@ -722,12 +779,87 @@ function profHTML(x){const P=x.profile;if(!P)return '';
  <div class="profkey"><span><b></b>heure choisie</span><span><i></i>ZTL interdite au VTC en transit</span></div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('.bars button');if(!b||!CUR)return;const d=CUR.d;setDT(new Date(d.getFullYear(),d.getMonth(),d.getDate(),+b.dataset.h,d.getMinutes()));$('#f1').requestSubmit()});
 
+
+/* ---------- Classements ----------
+   Deux sources : CLS (trajets calculés par l'ACIL avec cet outil) et, si config.js donne urlClassements,
+   les trajets de visiteurs enregistrés dans le Google Sheets de l'ACIL (Apps Script). Une entrée = un trajet dans un état de la ZTL.
+   t0/v0 = minutes sans trafic (taxi le plus rapide / VTC le plus rapide), tkm/vkm = kilomètres. */
+const CLS=(()=>{const D=window.ACIL_CLASSEMENTS;if(!D||!D.R)return[];const pt=i=>D.P[i];return D.R.map(r=>({o:pt(r[0])[0],oc:[pt(r[0])[1],pt(r[0])[2]],d:pt(r[1])[0],dc:[pt(r[1])[1],pt(r[1])[2]],z:!!r[2],t0:r[3],v0:r[4],tkm:r[5],vkm:r[6]}))})();
+const CLS_DATE='18 décembre 2026';
+const JL=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const clsState={m:'pt',z:'on',s:'all',n:10};
+let REMOTE=[],remoteLoaded=false;
+const clsURL=()=>((CFG&&CFG.urlClassements)||'').trim();
+const r4=x=>Math.round(x*2000)/2000; // ≈ 50 m
+const ckey=e=>[r4(e.oc[0]),r4(e.oc[1]),r4(e.dc[0]),r4(e.dc[1]),e.z?1:0].join('|');
+function allEntries(){const m=new Map();for(const e of [...CLS.map(x=>({...x,src:'acil'})),...REMOTE])if(!m.has(ckey(e)))m.set(ckey(e),e);return [...m.values()]}
+const MET={pt:{f:e=>(e.v0-e.t0)/e.t0,min:.5,lab:'de temps'},mn:{f:e=>e.v0-e.t0,min:0,lab:''},pk:{f:e=>(e.vkm-e.tkm)/e.tkm,min:.5,lab:'de km'},km:{f:e=>e.vkm-e.tkm,min:0,lab:'de plus'}};
+function ranked(list,m,z){const M=MET[m];return list.filter(e=>!!e.z===(z==='on')&&e.tkm>=M.min&&e.v0-e.t0>0.05).sort((a,b)=>M.f(b)-M.f(a))}
+async function loadRemote(){const u=clsURL();if(!u||remoteLoaded)return;remoteLoaded=true;
+ try{const j=await (await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now())).json();
+  REMOTE=(j.rows||[]).filter(e=>e&&e.oc&&e.dc&&isFinite(e.t0)&&isFinite(e.v0)).map(e=>({...e,z:!!e.z,src:'visiteur'}));
+  if(!$('section[data-tab=classements]').hidden)renderCls()}catch(e){remoteLoaded=false}}
+function clsSlots(){const out=[];for(let d=new Date(DFIRST);d<=DLAST;d.setDate(d.getDate()+1))for(let hh=0;hh<24;hh++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,0);out.push({d:x,z:ztlActive(x),f:1+congestion(x),hol:holidays(x.getFullYear()).has(ymd(x))})}return out}
+function dLabel(d){return d.getDate()+(d.getDate()===1?'er':'')+' '+MOIS[d.getMonth()]}
+const hLabel=d=>d.getHours()+' h';
+function slotName(x){return x.hol?'Jour férié ('+dLabel(x.d)+')':JL[x.d.getDay()].replace(/^./,m=>m.toUpperCase())}
+function worstSlot(z){let w=null;for(const x of clsSlots())if(x.z===z&&(!w||x.f>w.f))w=x;return w}
+function clsGroups(list){const bOn=ranked(list,'mn','on')[0],bOff=ranked(list,'mn','off')[0],G=new Map();
+ for(const x of clsSlots()){const e=x.z?bOn:bOff;if(!e)continue;const key=(x.hol?ymd(x.d):'w'+x.d.getDay())+'-'+x.d.getHours();let g=G.get(key);
+  if(!g){g={x,e,gap:(e.v0-e.t0)*x.f,dates:[]};G.set(key,g)}g.dates.push(x.d)}
+ return [...G.values()].sort((a,b)=>b.gap-a.gap)}
+const fmtM=x=>fmt(x,0)+' min';
+function rowBtn(i,title,sub,val,small){return `<li><button type="button" data-i="${i}"><span class="rk-t">${title}</span><span class="rk-v">${val}${small?'<small>'+small+'</small>':''}</span><span class="rk-s">${sub}</span></button></li>`}
+let CLS_ROWS=[];
+function renderCls(){const L=allEntries();if(!L.length)return;CLS_ROWS=[];const add=(e,d)=>{CLS_ROWS.push({e,d});return CLS_ROWS.length-1};
+ const W={on:worstSlot(true),off:worstSlot(false)};const tr=e=>esc(e.o)+' → '+esc(e.d);
+ const ztag=z=>z?'<span class="ztag">ZTL interdite</span>':'<span class="ztag off">ZTL ouverte</span>';
+ // Chiffres clés (tous états confondus)
+ const best=m=>{const a=ranked(L,m,'on')[0],b=ranked(L,m,'off')[0];return !a?b:!b?a:MET[m].f(a)>=MET[m].f(b)?a:b};
+ const bT=best('pt'),bK=best('pk'),G=clsGroups(L),top=G[0];
+ $('#clsFacts').innerHTML=`<div><b class="num">+${fmt(MET.pt.f(bT)*100,0)} %</b><span>de temps pour le VTC sur ${tr(bT)}</span></div>
+  <div><b class="num">+${fmt(MET.pk.f(bK)*100,0)} %</b><span>de kilomètres pour le VTC sur ${tr(bK)}</span></div>
+  <div><b class="num">+${fmtM(top.gap)}</b><span>pour le VTC au pire créneau (${slotName(top.x).toLowerCase()} à ${hLabel(top.x.d)})</span></div>`;
+ // Classement des trajets
+ const m=clsState.m,z=clsState.z,w=W[z],R=ranked(L,m,z),sl=`${slotName(w).toLowerCase()} à ${hLabel(w.d)}`;
+ $('#rkHint').textContent={pt:`Temps en plus pour le VTC, en pourcentage du temps du taxi. Le pourcentage ne dépend pas de l'heure ; les minutes affichées sont celles du pire créneau (${sl}).`,
+  mn:`Minutes en plus pour le VTC au pire créneau (${sl}).`,pk:'Kilomètres en plus pour le VTC, en pourcentage de la distance du taxi.',km:'Kilomètres en plus pour le VTC.'}[m]+(z==='on'?' ZTL interdite aux VTC : soirs de semaine après 20 h, nuits, week-ends et jours fériés.':' ZTL ouverte : en semaine de 6 h à 20 h.');
+ $('#rkM').innerHTML=R.slice(0,clsState.n).map(e=>{const i=add(e,w.d),gm=(e.v0-e.t0)*w.f,src=e.src==='visiteur'?' · trajet proposé par un visiteur':'';
+  const sub=(m==='pk'||m==='km')?`Taxi ${fmt(e.tkm,1)} km, VTC ${fmt(e.vkm,1)} km${src}`:`Taxi ${fmtM(e.t0*w.f)}, VTC ${fmtM(e.v0*w.f)}${src}`;
+  const val={pt:'+'+fmt(MET.pt.f(e)*100,0)+' %',mn:'+'+fmtM(gm),pk:'+'+fmt(MET.pk.f(e)*100,0)+' %',km:'+'+fmt(e.vkm-e.tkm,1)+' km'}[m];
+  return rowBtn(i,tr(e),sub,val,MET[m].lab)}).join('')||'<li class="empty">Aucun trajet pour le moment.</li>';
+ $('#rkMore').hidden=R.length<=10;$('#rkMore').textContent=clsState.n>10?'Afficher seulement les 10 premiers':`Afficher les ${Math.min(50,R.length)} premiers`;
+ // Créneaux
+ const fs=clsState.s,GL=G.filter(g=>fs==='all'||(fs==='on')===g.x.z).slice(0,10),now=new Date();
+ $('#rkS').innerHTML=GL.map(g=>{const i=add(g.e,g.dates.find(d=>d>=now)||g.dates[0]);const ds=g.x.hol?'':' ('+g.dates.map(dLabel).join(', ')+')';
+  return rowBtn(i,slotName(g.x)+' à '+hLabel(g.x.d)+ztag(g.x.z),`${tr(g.e)}, circulation +${fmt((g.x.f-1)*100,0)} %${ds}`,'+'+fmtM(g.gap),'pour le VTC')}).join('');
+ const nv=L.filter(e=>e.src==='visiteur').length;
+ $('#clsNote').textContent=`${L.length} trajets classés : ${L.length-nv} calculés par l'ACIL le ${CLS_DATE}${nv?`, ${nv} proposés par des visiteurs du site`:''}. Tous sont calculés avec cet outil, méthode « Circulation moyenne » (TomTom). Le temps du taxi est celui de son itinéraire le plus rapide, le temps du VTC celui du sien. Les pourcentages écartent les trajets de moins de 500 m en taxi. Ce sont des estimations prudentes : dans la circulation réelle, l'écart est probablement plus grand. Touchez une ligne pour refaire le calcul vous-même.`}
+document.addEventListener('click',e=>{const sb=e.target.closest('.seg button');if(sb){const g=sb.parentElement;clsState[g.dataset.for]=sb.dataset.v;if(g.dataset.for!=='s')clsState.n=10;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));renderCls();return}
+ if(e.target.closest('#rkMore')){clsState.n=clsState.n>10?10:50;renderCls();return}
+ const rb=e.target.closest('ol.rank button');if(!rb)return;const r=CLS_ROWS[+rb.dataset.i];if(!r)return;
+ for(const [lab,ll] of [[r.e.o,r.e.oc],[r.e.d,r.e.dc]])ls.set('geo:'+lab.toLowerCase(),{lat:ll[0],lon:ll[1],label:lab});
+ $('#dep').value=r.e.o;$('#arr').value=r.e.d;setDT(r.d);show('trajet');$('#f1').requestSubmit()});
+
+/* Enregistrement anonyme d'un calcul de visiteur qui entre dans un top 50 : nom de rue sans numéro, position arrondie à 50 m. */
+function anonLabel(s){if(/^Point /.test(s))return 'Point placé sur la carte';
+ const parts=String(s).split(',').map(x=>x.trim().replace(/^\d+\s*(bis|ter)?\b\s*/i,'')).filter(x=>x&&!/^\d/.test(x)&&!/^lyon\b/i.test(x)&&!/^(france|métropole|rhône|auvergne)/i.test(x));
+ return parts.slice(0,2).join(', ').slice(0,70)||'Lieu sans nom'}
+async function maybeRecord(x){const u=clsURL();if(!u||x.fallback)return;
+ try{await loadRemote();
+  const e={o:anonLabel(x.a.label),d:anonLabel(x.b.label),oc:[r4(x.a.lat),r4(x.a.lon)],dc:[r4(x.b.lat),r4(x.b.lon)],z:ztlActive(x.d),t0:+x.taxi.min0.toFixed(2),v0:+x.vtc.min0.toFixed(2),tkm:+x.taxi.km.toFixed(2),vkm:+x.vtc.km.toFixed(2)};
+  if(!(e.v0-e.t0>0.05))return;const L=allEntries();if(L.some(y=>ckey(y)===ckey(e)))return;
+  const z=e.z?'on':'off',enters=Object.keys(MET).some(m=>{if(e.tkm<MET[m].min)return false;const R=ranked(L,m,z);return R.length<50||MET[m].f(e)>MET[m].f(R[49])});
+  if(!enters)return;
+  const j=await (await fetch(u,{method:'POST',body:JSON.stringify(e)})).json();
+  if(j&&j.ok){REMOTE.push({...e,src:'visiteur'});const s=$('#st1');if(s&&!s.textContent)s.innerHTML='<span class="okmsg">Ce trajet entre dans les classements : il y a été ajouté.</span>'}}catch(err){}}
+
 /* ---------- Onglets ---------- */
 function show(t){document.querySelectorAll('section[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
- $('#panel').dataset.wide=String(t==='methode');$('.pscroll').scrollTop=0;
+ $('#panel').dataset.wide=String(t!=='trajet');if(t==='classements')renderCls();$('.pscroll').scrollTop=0;
  setTimeout(()=>map.invalidateSize(),260);try{history.replaceState(null,'','#'+t)}catch(e){}}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
-if(location.hash.slice(1)==='methode')show('methode');
+setTimeout(()=>{loadRemote();const hs=location.hash.slice(1);if(hs==='methode'||hs==='classements')show(hs)},0);
 
 /* ---------- Aide à la saisie des adresses (Photon, données OpenStreetMap) ---------- */
 function setupAC(inp){const list=document.createElement('ul');list.className='sugg';list.id=inp.id+'-list';list.setAttribute('role','listbox');list.hidden=true;inp.parentElement.appendChild(list);
@@ -790,7 +922,7 @@ $('#swap').onclick=()=>{const a=$('#dep').value;$('#dep').value=$('#arr').value;
 function unfold(){$('#panel').classList.remove('done');$('#summary').hidden=true}
 $('#editbtn').onclick=()=>{unfold();$('.pscroll').scrollTop=0};
 $('#f1').onsubmit=async e=>{e.preventDefault();const st=$('#st1');$('#go').disabled=true;$('#go').textContent='Calcul en cours…';
- try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m);renderResult(x);st.textContent='';
+ try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m);renderResult(x);st.textContent='';maybeRecord(x);
   const eng=x.taxi.traffic==='google'?'trafic prévu par Google':'circulation moyenne';$('#sumtxt').innerHTML=`<b>${esc(dtLabel(x.d))}</b>, ${eng}`;$('#summary').hidden=false;$('#panel').classList.add('done');
   $('.pscroll').scrollTop=0;if(isMobile())$('#f1').scrollIntoView({behavior:'smooth',block:'start'})}
  catch(err){const busy=/SATURE|Failed to fetch|NetworkError|Load failed|saturé|HTTP 5|429/i.test(err.message);
