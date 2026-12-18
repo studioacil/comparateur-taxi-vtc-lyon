@@ -1294,7 +1294,8 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
    const cur=r.ztlExcl&&!fallback;let other=null;
    if([...Array(24).keys()].some(hh=>needZ(hh)!==cur)){
     say('Calcul de l\'écart selon l\'heure…');
-    try{other=cur?await valhalla('vtc',a,b,dt,r.grenetteBoxes):await valhalla('vtc',a,b,dt,[...r.grenetteBoxes,...ztlRings()])}catch(e){other=null}}
+    try{other=cur?await valhalla('vtc',a,b,dt,r.grenetteBoxes):await valhalla('vtc',a,b,dt,[...r.grenetteBoxes,...ztlRings()])}catch(e){other=null}
+    if(other)other.min0=other.min}
    profile=[...Array(24).keys()].map(hh=>{const z=needZ(hh);const V=(z===cur)?vtc:(other||vtc);const c=id==='estime'?congestion(hourDate(hh)):0;
     return{h:hh,ztl:z,c,t:taxi.min0*(1+c),v:V.min0*(1+c)}})}
  }
