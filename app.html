@@ -130,6 +130,25 @@ summary{cursor:pointer;font-weight:700;font-size:14px;list-style-position:outsid
 .exports{display:flex;gap:8px;margin-top:16px}
 .exports .ghost{flex:1;justify-content:center}
 
+/* ---------- Écart selon l'heure ---------- */
+.prof{margin-top:16px}
+.prof h3{margin:0 0 2px;font-size:14px;font-weight:700}
+.prof p{margin:0 0 8px;font-size:12.5px;color:var(--mute)}
+.bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;align-items:end;height:92px;border-bottom:1px solid var(--ink2)}
+.bars button{all:unset;cursor:pointer;height:100%;display:flex;align-items:flex-end}
+.bars button i{display:block;width:100%;border-radius:3px 3px 0 0;background:#b9c8ea;min-height:2px}
+.bars button.z i{background:#8fa7e0}
+.bars button.cur i{background:var(--vtc)}
+.bars button:hover i{background:var(--vtc-edge)}
+.bars button:focus-visible{outline:2px solid var(--vtc);outline-offset:1px}
+.axis{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));font-size:11px;color:var(--mute);margin-top:3px}
+.axis span{grid-column:span 6}
+.ztlband{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin-top:3px}
+.ztlband i{height:4px;border-radius:2px;background:transparent}.ztlband i.z{background:var(--ztl)}
+.profkey{display:flex;gap:14px;font-size:11.5px;color:var(--mute);margin-top:6px}
+.profkey span{display:inline-flex;align-items:center;gap:5px}.profkey i{width:12px;height:4px;border-radius:2px;background:var(--ztl)}.profkey b{width:10px;height:10px;border-radius:2px;background:var(--vtc)}
+.chip.t1{background:#fff4cf;color:#7a5a00}.chip.t2{background:#ffe2c2;color:#9a4a00}.chip.t3{background:var(--stop-soft);color:var(--stop)}
+
 /* ---------- Légende sur la carte ---------- */
 #legend{position:absolute;z-index:400;left:calc(var(--panel-w) + 24px);bottom:24px;background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:9px 12px;display:flex;gap:14px;font-size:12.5px;font-weight:600;color:var(--ink2)}
 #legend span{display:inline-flex;align-items:center;gap:6px}
@@ -235,7 +254,7 @@ body.fiche .tiles-soft{filter:none}
    <button type="button" class="ghost" id="print">Imprimer ou PDF</button>
    <button type="button" class="ghost" id="png">Image PNG</button>
   </div>
-  <p class="note" id="fnote" hidden>Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » sans la rue Grenette (sens ouest → est) pendant l'arrêté, et sans la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires, sauf si le VTC y prend ou y dépose un client. Temps calculés sans trafic, sauf avec HERE. CO2 = distance × facteur d'émission (estimation).</p>
+  <p class="note" id="fnote" hidden>Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » sans la rue Grenette (sens ouest → est) pendant l'arrêté, et sans la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires, sauf si le VTC y prend ou y dépose un client. Temps : rues dégagées × circulation moyenne de l'heure à Lyon (TomTom Traffic Index 2025), sauf réglage contraire. CO2 = distance × facteur d'émission (estimation).</p>
  </div>
 </section>
 
@@ -273,7 +292,8 @@ Place Saint-Jean, 69005 Lyon;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15
   <h3>Comment sont calculés les chiffres</h3>
   <ul>
    <li><b>Distance</b> : longueur de l'itinéraire calculé.</li>
-   <li><b>Temps</b> : temps estimé par Valhalla à partir des vitesses des rues, <b>sans trafic</b>. La date et l'heure servent à appliquer les règles ci-dessus, pas à prévoir la circulation. Avec une clé HERE (onglet Réglages), le temps tient compte du trafic prévu à l'heure de départ.</li>
+   <li><b>Temps</b> : Valhalla calcule d'abord le temps rues dégagées. Par défaut, l'outil l'allonge ensuite selon la <b>circulation moyenne à Lyon</b> au jour et à l'heure choisis : taux de congestion du TomTom Traffic Index 2025 (ville de Lyon, grille « Driving patterns », par exemple +95 % le jeudi à 17 h, +51 % le samedi à 19 h 15, +4 % la nuit). Les jours fériés suivent la colonne du dimanche. C'est une moyenne annuelle pour toute la ville, appliquée de la même façon au taxi et au VTC : l'écart grandit donc avec le détour, sans tenir compte des bouchons propres à une rue. Avec une clé HERE (onglet Réglages), l'outil utilise à la place le trafic prévu pour la date exacte. Le réglage « sans trafic » donne les temps rues vides.</li>
+   <li><b>Écart selon l'heure</b> : pour la date choisie, l'outil recalcule l'écart pour chaque heure de la journée avec la même règle de circulation, en tenant compte des heures où la ZTL est active.</li>
    <li><b>CO2</b> : distance × 200 g/km par défaut (véhicule thermique, valeur modifiable). C'est une <b>estimation</b>, pas une mesure.</li>
    <li><b>Écart</b> : VTC − taxi ; pourcentage = écart ÷ valeur taxi.</li>
   </ul>
@@ -290,6 +310,7 @@ Place Saint-Jean, 69005 Lyon;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15
    <li>Données et fond de carte : © contributeurs OpenStreetMap (licence ODbL).</li>
    <li>Périmètre ZTL : Métropole de Lyon, data.grandlyon.com (licence ouverte).</li>
    <li>Calcul d'itinéraire : Valhalla, serveur public valhalla1.openstreetmap.de (FOSSGIS e.V.) ; HERE Routing v8 en option.</li>
+   <li>Circulation moyenne : TomTom Traffic Index 2025, Lyon (tomtom.com/traffic-index/lyon-traffic).</li>
    <li>Géocodage : Nominatim (OpenStreetMap Foundation), Photon (Komoot) en secours.</li>
   </ul>
  </div>
@@ -298,11 +319,13 @@ Place Saint-Jean, 69005 Lyon;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15
 <section data-tab="params" hidden>
  <h2>Réglages</h2>
  <div class="card">
-  <h3>Calcul avec trafic (HERE)</h3>
+  <h3>Circulation</h3>
+  <p class="hint">Par défaut, l'outil allonge les temps selon la circulation moyenne à Lyon au jour et à l'heure choisis (TomTom Traffic Index 2025). Avec une clé HERE, il utilise le trafic prévu pour la date exacte.</p>
   <label class="lbl" for="eng">Moteur d'itinéraire</label>
   <select id="eng" class="inp">
-   <option value="valhalla">Valhalla : gratuit, sans trafic</option>
-   <option value="here">HERE : avec le trafic prévu (clé gratuite)</option>
+   <option value="estime">Circulation moyenne de l'heure (TomTom 2025) : gratuit</option>
+   <option value="valhalla">Sans trafic : rues vides</option>
+   <option value="here">HERE : trafic prévu pour la date choisie (clé gratuite)</option>
   </select>
   <div id="herebox" hidden>
    <label class="lbl" for="herekey">Clé API HERE</label>
@@ -360,6 +383,11 @@ const pad=n=>String(n).padStart(2,'0');
 
 /* ---------- Règles ---------- */
 const DECREE={from:'2026-12-09',to:'2027-01-02'};
+// Circulation moyenne à Lyon (ville), TomTom Traffic Index 2025, « Driving patterns » : taux de congestion en %
+// = allongement du temps de trajet par rapport à la circulation fluide. Lignes : heures 0 h à 23 h ; colonnes : lundi … dimanche.
+const TT_GRID=[10,10,10,12,13,20,24,7,6,7,7,8,14,18,5,5,6,6,6,10,13,4,3,4,4,4,7,9,3,3,4,4,4,6,6,7,8,7,8,8,9,7,17,19,16,17,15,10,7,54,57,49,54,43,14,9,86,91,71,86,62,20,12,58,64,53,61,48,33,20,46,53,49,51,51,46,29,47,52,52,52,54,55,40,44,48,52,50,57,53,41,41,43,45,44,47,43,29,46,51,51,52,56,50,33,50,54,56,57,63,60,40,65,72,69,74,79,63,42,83,94,83,95,96,62,47,76,87,80,91,83,60,48,44,54,58,64,61,55,37,25,28,31,33,38,38,26,19,20,22,23,26,27,19,17,19,21,23,26,26,16,14,15,17,20,26,28,13];
+function congestion(d){const di=holidays(d.getFullYear()).has(ymd(d))?6:(d.getDay()+6)%7,hh=d.getHours(),m=d.getMinutes();
+ const v=(x,y)=>TT_GRID[x*7+y];const nx=hh===23?v(0,(di+1)%7):v(hh+1,di);return (v(hh,di)*(60-m)+nx*m)/60/100}
 // Tracé ZTL officiel, [lat, lon] : jeu de données « Périmètre de la zone à trafic limité de la Presqu'île de Lyon »
 // (Métropole de Lyon, data.grandlyon.com, couche pvo_patrimoine_voirie.ztl, mise à jour du 22/01/2025, 54,7 ha),
 // conforme à la carte de l'annexe 1 de l'arrêté n° 2026-ZTL-003 du 8 décembre 2026.
@@ -470,19 +498,35 @@ async function here(kind,a,b,dt,polys){
  const streets=[];for(const sec of j.routes[0].sections)for(const ac of sec.actions||[]){const m=(ac.instruction||'').match(/(?:sur|dans|vers) (Rue|Avenue|Quai|Pont|Place|Cours|Boulevard|Tunnel|Montée|Chemin)[^.,]*/i);if(m){const n=m[0].replace(/^(sur|dans|vers) /i,'');if(streets[streets.length-1]!==n)streets.push(n)}}
  return{km,min:s/60,coords,streets,traffic:true};
 }
-const engine=()=>$('#eng').value==='here'?here:valhalla;
+const engineId=()=>$('#eng').value||'estime';
 let DATASTAMP='';
 async function valStatus(){try{const j=await (await fetch(VAL+'/status')).json();if(j.tileset_last_modified){DATASTAMP=new Date(j.tileset_last_modified*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}}catch(e){}}
 
-async function compare(depQ,arrQ,dt,say=()=>{}){
+async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
  const d=parseLocal(dt);if(!d)throw new Error('date/heure invalide');
  say('Recherche des adresses…');const a=await geocode(depQ);const b=await geocode(arrQ);
- const r=rules(a,b,d);const eng=engine();
+ const r=rules(a,b,d);const id=engineId();const eng=id==='here'?here:valhalla;
  say('Calcul de l\'itinéraire taxi…');const taxi=await eng('taxi',a,b,dt,[]);
  say('Calcul de l\'itinéraire VTC…');
  const polys=[...r.grenetteBoxes,...r.ztlRings];let vtc,fallback=false;
  try{vtc=await eng('vtc',a,b,dt,polys)}catch(e){if(!polys.length)throw e;vtc=await eng('vtc',a,b,dt,r.grenetteBoxes);fallback=true}
- return{depQ,arrQ,dt,d,a,b,r,taxi,vtc,fallback,eng:eng===here?'HERE (avec trafic prévu)':'Valhalla (sans trafic)',at:new Date(),co2:+$('#co2').value||200};
+ let cong=null,profile=null;
+ if(id!=='here'){
+  for(const R of [taxi,vtc])R.min0=R.min;
+  if(id==='estime'){cong=congestion(d);for(const R of [taxi,vtc]){R.min=R.min0*(1+cong);R.traffic='estime'}}
+  if(opts.profile){
+   // écart heure par heure, le même jour : temps sans trafic × circulation moyenne de chaque heure ; la ZTL change l'itinéraire VTC selon l'heure
+   const hourDate=hh=>hh===d.getHours()?d:new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,30);
+   const needZ=hh=>ztlActive(hourDate(hh))&&!r.aIn&&!r.bIn;
+   const cur=r.ztlExcl&&!fallback;let other=null;
+   if([...Array(24).keys()].some(hh=>needZ(hh)!==cur)){
+    say('Calcul de l\'écart selon l\'heure…');
+    try{other=cur?await valhalla('vtc',a,b,dt,r.grenetteBoxes):await valhalla('vtc',a,b,dt,[...r.grenetteBoxes,...ztlRings()])}catch(e){other=null}}
+   profile=[...Array(24).keys()].map(hh=>{const z=needZ(hh);const V=(z===cur)?vtc:(other||vtc);const c=id==='estime'?congestion(hourDate(hh)):0;
+    return{h:hh,ztl:z,c,t:taxi.min0*(1+c),v:V.min0*(1+c)}})}
+ }
+ const engLabel=id==='here'?'HERE (trafic prévu à l\'heure de départ)':id==='estime'?`Valhalla + circulation moyenne TomTom 2025 (+${Math.round(cong*100)} % à cette heure)`:'Valhalla (sans trafic)';
+ return{depQ,arrQ,dt,d,a,b,r,taxi,vtc,fallback,cong,profile,engId:id,eng:engLabel,at:new Date(),co2:+$('#co2').value||200};
 }
 const co2kg=(km,g)=>km*g/1000;
 const usesGrenette=x=>x.streets.some(s=>/grenette/i.test(s));
@@ -544,7 +588,7 @@ function renderResult(x){
  <div class="verdict">
   <div class="plaque ${big<=0?'flat':''}" aria-hidden="true"><b class="num">${big>0?'+':''}${big}</b><span>min</span></div>
   <div><p class="vt">${big>0?`${big} minute${big>1?'s':''} de plus pour le VTC`:big<0?'Le VTC n\'est pas plus long ici':'Aucun écart de temps'}</p>
-  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'}${T.traffic?' Avec le trafic prévu.':' Sans trafic.'}</p></div>
+  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'} ${T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}</p></div>
  </div>
  <ul class="routes">
   <li class="rt taxi"><span class="badge">TAXI</span><div class="rn">Taxi<small>${usesGrenette(T)?'par la rue Grenette':'itinéraire le plus rapide'}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
@@ -554,7 +598,8 @@ function renderResult(x){
   <div class="t"><span>Taxi</span><em style="width:${(100*T.km/Math.max(V.km,T.km)).toFixed(1)}%"></em><span class="num">${fmt(T.km,2)} km</span></div>
   <div class="v"><span>VTC</span><em style="width:${(100*V.km/Math.max(V.km,T.km)).toFixed(1)}%"></em><span class="num">${fmt(V.km,2)} km</span></div>
  </div>
- <table class="cmp"><thead><tr><th></th><th>Distance</th><th>Temps${T.traffic?'':' sans trafic'}</th><th>CO2 estimé</th></tr></thead>
+${profHTML(x)}
+ <table class="cmp"><thead><tr><th></th><th>Distance</th><th>Temps${T.traffic==='estime'?' avec circulation':T.traffic?' avec trafic':' sans trafic'}</th><th>CO2 estimé</th></tr></thead>
   <tbody>${row('Taxi',T)}${row('VTC',V)}
   <tr class="tot"><td>Écart VTC − taxi</td><td class="num">${sgn(dk,2)} km<br><small>${pct(dk,T.km)}</small></td><td class="num">${sgn(dm,0)} min<br><small>${pct(dm,T.min)}</small></td><td class="num">${sgn(dc,2)} kg<br><small>${pct(dc,co2kg(T.km,g))}</small></td></tr></tbody></table>
  <details open><summary>Règles appliquées</summary><ul class="rules">${items.join('')}</ul></details>
@@ -562,6 +607,17 @@ function renderResult(x){
  $('#exports').hidden=false;$('#fnote').hidden=false;
  drawResult(x);
 }
+
+function profHTML(x){const P=x.profile;if(!P)return '';
+ const g=P.map(p=>p.v-p.t),mx=Math.max(1,...g),hc=x.d.getHours(),best=g.indexOf(Math.max(...g));
+ const lab=x.engId==='estime'?'avec la circulation moyenne de chaque heure':'sans trafic';
+ return `<div class="prof"><h3>L'écart selon l'heure, ce ${esc(JOURS[x.d.getDay()])}</h3>
+ <p>Minutes de plus pour le VTC, ${lab}. Le plus fort : <b>${sgn(Math.max(...g),0)} min vers ${best} h</b>. Cliquez sur une heure pour la calculer.</p>
+ <div class="bars" role="list">${P.map((p,i)=>`<button type="button" role="listitem" class="${p.ztl?'z':''} ${p.h===hc?'cur':''}" data-h="${p.h}" title="${p.h} h : ${sgn(g[i],0)} min pour le VTC (taxi ${fmt(p.t,0)} min, VTC ${fmt(p.v,0)} min)${p.ztl?', ZTL active':''}" aria-label="${p.h} heures : ${sgn(g[i],0)} minutes"><i style="height:${Math.max(2,100*Math.max(0,g[i])/mx).toFixed(1)}%"></i></button>`).join('')}</div>
+ <div class="ztlband" aria-hidden="true">${P.map(p=>`<i class="${p.ztl?'z':''}"></i>`).join('')}</div>
+ <div class="axis" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span></div>
+ <div class="profkey"><span><b></b>heure choisie</span><span><i></i>ZTL interdite au VTC en transit</span></div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('.bars button');if(!b||!CUR)return;const d=CUR.d;$('#dt').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(+b.dataset.h)}:${pad(d.getMinutes())}`;ctx();$('#f1').requestSubmit()});
 
 /* ---------- Onglets ---------- */
 function show(t){document.querySelectorAll('section[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
@@ -572,7 +628,9 @@ if(['liste','methode','params'].includes(location.hash.slice(1)))show(location.h
 
 /* ---------- Un trajet ---------- */
 function ctx(){const d=parseLocal($('#dt').value);if(!d){$('#ctx').innerHTML='';return}const z=ztlActive(d),g=decreeActive(d);
- $('#ctx').innerHTML=`<span class="chip">${esc(dtLabel(d))}</span><span class="chip ${z?'ztl':''}"><i></i>ZTL ${z?'active':'inactive'}</span><span class="chip ${g?'stop':''}"><i></i>Arrêté Grenette ${g?'en vigueur':'pas en vigueur'}</span>`;drawGrenette()}
+ $('#ctx').innerHTML=`<span class="chip">${esc(dtLabel(d))}</span><span class="chip ${z?'ztl':''}"><i></i>ZTL ${z?'active':'inactive'}</span><span class="chip ${g?'stop':''}"><i></i>Arrêté Grenette ${g?'en vigueur':'pas en vigueur'}</span>${trafficChip(d)}`;drawGrenette()}
+function trafficChip(d){const id=engineId();if(id==='here')return '<span class="chip t1"><i></i>Trafic prévu (HERE)</span>';if(id!=='estime')return '<span class="chip"><i></i>Sans trafic</span>';
+ const c=Math.round(congestion(d)*100);return `<span class="chip ${c>=60?'t3':c>=30?'t2':'t1'}" title="Circulation moyenne à Lyon à cette heure, TomTom 2025"><i></i>Circulation +${c} %</span>`}
 $('#dt').oninput=ctx;
 let pickFor=null;
 function setPick(f){pickFor=f;document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===f));$('#pickhint').hidden=!f;if(f)$('#pickhint').textContent='Cliquez sur la carte pour placer '+(f==='dep'?'le départ':'l\'arrivée');map.getContainer().style.cursor=f?'crosshair':''}
@@ -580,7 +638,7 @@ document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{setPick(pickF
 map.on('click',e=>{if(!pickFor)return;$('#'+pickFor).value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);setPick(null);$('#st1').textContent='Point placé.'});
 $('#swap').onclick=()=>{const a=$('#dep').value;$('#dep').value=$('#arr').value;$('#arr').value=a};
 $('#f1').onsubmit=async e=>{e.preventDefault();const st=$('#st1');$('#go').disabled=true;$('#go').textContent='Calcul en cours…';
- try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m);renderResult(x);st.textContent='';ls.set('last',{dep:$('#dep').value,arr:$('#arr').value,dt:$('#dt').value})}
+ try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m,{profile:true});renderResult(x);st.textContent='';ls.set('last',{dep:$('#dep').value,arr:$('#arr').value,dt:$('#dt').value})}
  catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}finally{$('#go').disabled=false;$('#go').textContent='Comparer les itinéraires'}};
 
 /* ---------- Fiche : impression et image ---------- */
@@ -631,13 +689,13 @@ $('#runcsv').onclick=async()=>{BATCH=parseCSV($('#csv').value);if(!BATCH.length)
  $('#st2').textContent=stop?'Calcul arrêté.':'Calcul terminé.';$('#runcsv').disabled=false;$('#stopcsv').hidden=true;$('#dlcsv').hidden=false};
 $('#stopcsv').onclick=()=>{stop=true};
 $('#dlcsv').onclick=()=>{const g=+$('#co2').value||200;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const n=v=>String(+v.toFixed(3)).replace('.',',');
- const L=[['depart','arrivee','adresse_depart_retenue','adresse_arrivee_retenue','date_heure','ztl_active','arrete_grenette','taxi_km','vtc_km','ecart_km','ecart_km_pct','taxi_min','vtc_min','ecart_min','ecart_min_pct','taxi_co2_kg','vtc_co2_kg','ecart_co2_kg','moteur','erreur'].join(';')];
- for(const x of BATCH){const R=x.res;if(!R){L.push([q(x.dep),q(x.arr),'','',x.dt,'','','','','','','','','','','','','','',q(x.err||'')].join(';'));continue}const T=R.taxi,V=R.vtc;
-  L.push([q(x.dep),q(x.arr),q(R.a.label),q(R.b.label),x.dt.replace('T',' '),R.r.ztl?'oui':'non',R.r.decree?'oui':'non',n(T.km),n(V.km),n(V.km-T.km),n(100*(V.km-T.km)/T.km),n(T.min),n(V.min),n(V.min-T.min),n(100*(V.min-T.min)/T.min),n(co2kg(T.km,g)),n(co2kg(V.km,g)),n(co2kg(V.km-T.km,g)),q(R.eng),''].join(';'))}
+ const L=[['depart','arrivee','adresse_depart_retenue','adresse_arrivee_retenue','date_heure','ztl_active','arrete_grenette','taxi_km','vtc_km','ecart_km','ecart_km_pct','taxi_min','vtc_min','ecart_min','ecart_min_pct','taxi_co2_kg','vtc_co2_kg','ecart_co2_kg','circulation_pct','moteur','erreur'].join(';')];
+ for(const x of BATCH){const R=x.res;if(!R){L.push([q(x.dep),q(x.arr),'','',x.dt,'','','','','','','','','','','','','','','',q(x.err||'')].join(';'));continue}const T=R.taxi,V=R.vtc;
+  L.push([q(x.dep),q(x.arr),q(R.a.label),q(R.b.label),x.dt.replace('T',' '),R.r.ztl?'oui':'non',R.r.decree?'oui':'non',n(T.km),n(V.km),n(V.km-T.km),n(100*(V.km-T.km)/T.km),n(T.min),n(V.min),n(V.min-T.min),n(100*(V.min-T.min)/T.min),n(co2kg(T.km,g)),n(co2kg(V.km,g)),n(co2kg(V.km-T.km,g)),R.cong==null?'':Math.round(R.cong*100),q(R.eng),''].join(';'))}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='comparaison-taxi-vtc.csv';document.body.appendChild(a);a.click();a.remove()};
 
 /* ---------- Réglages ---------- */
-$('#eng').onchange=()=>{$('#herebox').hidden=$('#eng').value!=='here';ls.set('eng',$('#eng').value)};
+$('#eng').onchange=()=>{$('#herebox').hidden=$('#eng').value!=='here';ls.set('eng',$('#eng').value);ctx()};
 $('#herekey').oninput=()=>ls.set('herekey',$('#herekey').value.trim());
 $('#co2').onchange=()=>ls.set('co2',$('#co2').value);
 $('#heretest').onclick=async()=>{const st=$('#st5');st.textContent='Test en cours…';
@@ -673,7 +731,7 @@ async function loadOSM(force){
 }
 $('#osmre').onclick=()=>loadOSM(true);
 
-ctx();drawZTL();drawGrenette();renderOSM();map.fitBounds(L.polygon(ZTL).getBounds(),fitPad());loadOSM(false);valStatus();
+ctx();drawZTL();renderOSM();map.fitBounds(L.polygon(ZTL).getBounds(),fitPad());loadOSM(false);valStatus();
 window.__app={compare,rules,ztlActive,decreeActive,parseCSV,flexDec,dec6,renderResult,here,OSM:()=>OSM};
 }
 </script>
