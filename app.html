@@ -401,6 +401,8 @@ const fmt=(x,d=1)=>Number(x).toLocaleString('fr-FR',{minimumFractionDigits:d,max
 const sgn=(x,d=1)=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
 const pct=(v,ref)=>ref?sgn(100*v/ref,0)+' %':'–';
 const pad=n=>String(n).padStart(2,'0');
+// Serveurs publics gratuits : en cas de saturation (erreur réseau, 429, 5xx), on attend un peu et on réessaie (3 essais au total).
+async function fetchRetry(url,opts,tries=3){let last;for(let i=0;i<tries;i++){try{const r=await fetch(url,opts);if((r.status===429||r.status>=500)&&i<tries-1){await sleep(1500*(i+1));continue}return r}catch(e){last=e;if(i<tries-1)await sleep(1500*(i+1))}}throw last||new Error('serveur saturé')}
 
 /* ---------- Règles ---------- */
 const DECREE={from:'2026-12-09',to:'2027-01-02'};
@@ -483,9 +485,9 @@ async function geocode(q){
  const ck='geo:'+q.toLowerCase();const c=ls.get(ck);if(c)return c;
  let res=null;
  try{await throttle('nom',1100);const u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr&accept-language=fr&viewbox=4.76,45.82,4.96,45.69&bounded=1&q='+encodeURIComponent(q);
-  const j=await (await fetch(u)).json();if(j&&j[0])res={lat:+j[0].lat,lon:+j[0].lon,label:j[0].display_name.split(',').slice(0,4).join(',')}}catch(e){}
+  const j=await (await fetchRetry(u)).json();if(j&&j[0])res={lat:+j[0].lat,lon:+j[0].lon,label:j[0].display_name.split(',').slice(0,4).join(',')}}catch(e){}
  if(!res){try{await throttle('pho',1000);const u='https://photon.komoot.io/api/?limit=1&lang=fr&lat=45.76&lon=4.835&bbox=4.76,45.69,4.96,45.82&q='+encodeURIComponent(q);
-  const j=await (await fetch(u)).json();const f=j.features&&j.features[0];if(f){const p=f.properties;res={lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],label:[p.name,p.housenumber&&p.street?p.housenumber+' '+p.street:p.street,p.postcode,p.city].filter(Boolean).join(', ')}}}catch(e){}}
+  const j=await (await fetchRetry(u)).json();const f=j.features&&j.features[0];if(f){const p=f.properties;res={lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],label:[p.name,p.housenumber&&p.street?p.housenumber+' '+p.street:p.street,p.postcode,p.city].filter(Boolean).join(', ')}}}catch(e){}}
  if(!res)throw new Error('adresse introuvable : « '+q+' »');
  ls.set(ck,res);return res;
 }
@@ -498,11 +500,11 @@ function flexDec(s){let i=0;const un=()=>{let r=0,sh=0,v;do{v=FT.indexOf(s[i++])
 // calcule la distance et le temps sur ce chemin exact (trace_route), pour garder les mêmes vitesses que les autres trajets.
 const OSRM='https://routing.openstreetmap.de/routed-car';
 async function osrmShortest(a,b){await throttle('osrm',1100);
- const r=await fetch(`${OSRM}/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=polyline6&steps=false&alternatives=3`);const j=await r.json().catch(()=>({}));
+ const r=await fetchRetry(`${OSRM}/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=polyline6&steps=false&alternatives=3`);const j=await r.json().catch(()=>({}));
  if(!j.routes||!j.routes.length)throw new Error('OSRM : aucun itinéraire');const R=j.routes.reduce((m,x)=>x.distance<m.distance?x:m);return{shape:R.geometry,km:R.distance/1000}}
 async function traceRoute(kind,shape,kmRef){const costing=kind==='taxi'?'taxi':'auto';
  const body={encoded_polyline:shape,shape_match:'map_snap',costing,costing_options:{[costing]:{ignore_access:true}},units:'kilometers',language:'fr-FR'};
- await throttle('val',1100);const r=await fetch(VAL+'/trace_route',{method:'POST',body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
+ await throttle('val',1100);const r=await fetchRetry(VAL+'/trace_route',{method:'POST',body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
  if(!r.ok||!j.trip)throw new Error('trace : '+(j.error||r.status));const leg=j.trip.legs[0];const streets=[];
  for(const m of leg.maneuvers||[])for(const n of (m.street_names||m.begin_street_names||[]))if(streets[streets.length-1]!==n)streets.push(n);
  const km=j.trip.summary.length;if(kmRef&&Math.abs(km-kmRef)/kmRef>0.1)throw new Error('trace incohérente');
@@ -535,7 +537,7 @@ async function valhalla(kind,a,b,dt,polys,o={}){
  if(o.shortest)body.costing_options={[costing]:{shortest:true}};
  if(polys&&polys.length)body.exclude_polygons=fitBudget(polys,100);
  await throttle('val',1100);
- let r;try{r=await fetch(VAL+'/route?json='+encodeURIComponent(JSON.stringify(body)))}catch(e){throw new Error('serveur Valhalla injoignable ('+e.message+')')}
+ let r;try{r=await fetchRetry(VAL+'/route?json='+encodeURIComponent(JSON.stringify(body)))}catch(e){throw new Error('SATURE')}
  const j=await r.json().catch(()=>({}));
  if(!r.ok||!j.trip)throw new Error((kind==='taxi'?'taxi':'VTC')+' : '+(j.error||('erreur HTTP '+r.status)));
  const leg=j.trip.legs[0];const streets=[];
@@ -791,7 +793,9 @@ $('#f1').onsubmit=async e=>{e.preventDefault();const st=$('#st1');$('#go').disab
  try{const x=await compare($('#dep').value,$('#arr').value,$('#dt').value,m=>st.textContent=m);renderResult(x);st.textContent='';
   const eng=x.taxi.traffic==='google'?'trafic prévu par Google':'circulation moyenne';$('#sumtxt').innerHTML=`<b>${esc(dtLabel(x.d))}</b>, ${eng}`;$('#summary').hidden=false;$('#panel').classList.add('done');
   $('.pscroll').scrollTop=0;if(isMobile())$('#f1').scrollIntoView({behavior:'smooth',block:'start'})}
- catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}finally{$('#go').disabled=false;$('#go').textContent='Comparer les itinéraires'}};
+ catch(err){const busy=/SATURE|Failed to fetch|NetworkError|Load failed|saturé|HTTP 5|429/i.test(err.message);
+  CUR=null;$('#res').innerHTML='';$('#exports').hidden=true;$('#fnote').hidden=true;gR.clearLayers();gE.clearLayers();unfold();
+  st.innerHTML='<span class="err">'+(busy?'Le serveur de calcul gratuit (OpenStreetMap) est saturé ou ne répond pas pour l\'instant. Réessayez dans une minute.':esc(err.message))+'</span>'}finally{$('#go').disabled=false;$('#go').textContent='Comparer les itinéraires'}};
 
 /* ---------- Fiche : impression et image ---------- */
 function tilesReady(ms=4000){return new Promise(res=>{let done=false;const end=()=>{if(!done){done=true;res()}};tl.once('load',()=>setTimeout(end,250));setTimeout(end,ms)})}
