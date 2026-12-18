@@ -3,9 +3,11 @@
 Outil web qui compare, pour un trajet et une date/heure donnés, l'itinéraire d'un **taxi** et celui d'un **VTC** dans Lyon, et affiche les écarts (distance, temps, %, CO2 estimé). Il applique l'arrêté sur la rue Grenette (9/12/2026 – 2/1/2027) et la ZTL de la Presqu'île.
 
 ## Utilisation
-Télécharger `index.html` et l'ouvrir dans Chrome, Firefox ou Edge. Tout est dans ce fichier (carte, calculs) ; il interroge les serveurs publics OpenStreetMap (Nominatim, Overpass, Valhalla).
+En ligne : https://studioacil.github.io/comparateur-taxi-vtc-lyon/ . On peut aussi télécharger `index.html` et l'ouvrir dans Chrome, Firefox ou Edge. Tout est dans ce fichier (carte, calculs) ; il interroge les serveurs publics OpenStreetMap (fond de carte, Nominatim, Overpass, Valhalla), et HERE si une clé est saisie.
 
-Onglets : un trajet (avec impression PDF / image), liste CSV, méthode et limites, paramètres (facteur CO2, clé HERE, périmètre ZTL).
+Onglets : Trajet (avec impression PDF / image), Liste (CSV), Méthode, Réglages (clé HERE avec bouton de test, facteur CO2, périmètre ZTL, données OSM de la rue Grenette).
+
+Notes techniques : Valhalla public refuse plus de 100 sommets de zones exclues, l'outil simplifie donc le polygone ZTL si besoin. HERE limite chaque zone à 20 points. Un relevé OSM de la rue Grenette (18/12/2026) est intégré si Overpass ne répond pas.
 
 ## Fichiers
 - `index.html` : l'outil prêt à l'emploi.
