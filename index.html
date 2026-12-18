@@ -962,6 +962,7 @@ Place Saint-Jean, 69005 Lyon;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15
    <li><b>Temps</b> : Valhalla calcule d'abord le temps rues dégagées. Par défaut, l'outil l'allonge ensuite selon la <b>circulation moyenne à Lyon</b> au jour et à l'heure choisis : taux de congestion du TomTom Traffic Index 2025 (ville de Lyon, grille « Driving patterns », par exemple +95 % le jeudi à 17 h, +51 % le samedi à 19 h 15, +4 % la nuit). Les jours fériés suivent la colonne du dimanche. C'est une moyenne annuelle pour toute la ville, appliquée de la même façon au taxi et au VTC : l'écart grandit donc avec le détour, sans tenir compte des bouchons propres à une rue. Avec une clé HERE (onglet Réglages), l'outil utilise à la place le trafic prévu pour la date exacte. Le réglage « sans trafic » donne les temps rues vides.</li>
    <li><b>Quatre trajets</b> : <b>Taxi 1</b>, le plus court en distance (rue Grenette et ZTL permises) ; <b>Taxi 2</b>, le plus court sans la rue Grenette (ZTL permise) ; <b>VTC 1</b>, le plus court en respectant les interdictions ; <b>VTC 2</b>, le plus rapide, même s'il est plus long. L'écart principal compare Taxi 1 et VTC 1, les deux trajets les plus directs.</li>
    <li><b>Rues de la ZTL</b> : OpenStreetMap décrit encore les rues de la ZTL comme réservées aux titulaires d'une autorisation, sans exception pour les taxis, comme au temps de la ZTL permanente. Le moteur Valhalla n'y fait donc passer personne. Pour les taxis (toujours autorisés) et pour les VTC quand la ZTL est inactive, l'outil demande aussi le chemin au moteur OSRM (FOSSGIS), qui accepte ces rues mais pas les rues piétonnes ni la rue Grenette, puis fait calculer distance et temps par Valhalla sur ce chemin exact, pour garder les mêmes vitesses.</li>
+   <li><b>Avec Google</b> (réglage optionnel) : l'outil trace d'abord les quatre trajets selon les règles ci-dessus, puis demande à Google Routes le temps de parcours sur chacun de ces chemins exacts (jusqu'à 23 points de passage, avec le sens de circulation), avec le trafic prévu par Google à la date et à l'heure choisies. Google ne sait pas exclure une rue ou une zone : c'est pourquoi le chemin est imposé. Si Google s'écarte du chemin de plus de 15 % en distance, la fiche le signale.</li>
    <li><b>Écart selon l'heure</b> : pour la date choisie, l'outil recalcule l'écart pour chaque heure de la journée avec la même règle de circulation, en tenant compte des heures où la ZTL est active.</li>
    <li><b>CO2</b> : distance × 200 g/km par défaut (véhicule thermique, valeur modifiable). C'est une <b>estimation</b>, pas une mesure.</li>
    <li><b>Écart</b> : VTC − taxi ; pourcentage = écart ÷ valeur taxi.</li>
@@ -989,13 +990,21 @@ Place Saint-Jean, 69005 Lyon;Place des Cordeliers, 69002 Lyon;19/12/2026 19:15
  <h2>Réglages</h2>
  <div class="card">
   <h3>Circulation</h3>
-  <p class="hint">Par défaut, l'outil allonge les temps selon la circulation moyenne à Lyon au jour et à l'heure choisis (TomTom Traffic Index 2025). Avec une clé HERE, il utilise le trafic prévu pour la date exacte.</p>
+  <p class="hint">Par défaut, l'outil allonge les temps selon la circulation moyenne à Lyon au jour et à l'heure choisis (TomTom Traffic Index 2025). Avec une clé Google ou HERE, il utilise le trafic prévu pour la date exacte.</p>
   <label class="lbl" for="eng">Moteur d'itinéraire</label>
   <select id="eng" class="inp">
    <option value="estime">Circulation moyenne de l'heure (TomTom 2025) : gratuit</option>
    <option value="valhalla">Sans trafic : rues vides</option>
+   <option value="google">Google : trafic prévu pour la date choisie (clé Google Maps Platform)</option>
    <option value="here">HERE : trafic prévu pour la date choisie (clé gratuite)</option>
   </select>
+  <div id="gbox" hidden>
+   <label class="lbl" for="gkey">Clé API Google Maps Platform</label>
+   <input id="gkey" class="inp" type="password" autocomplete="off" placeholder="Collez votre clé ici">
+   <div class="acts"><button class="ghost sm" id="gtest" type="button">Tester la clé</button></div>
+   <div class="status" id="st6" role="status"></div>
+   <p class="hint">La clé doit avoir « Routes API » activée. Restreignez-la au site studioacil.github.io. Elle reste dans ce navigateur et n'est envoyée qu'à Google. Google ne calcule le trafic que pour une date à venir.</p>
+  </div>
   <div id="herebox" hidden>
    <label class="lbl" for="herekey">Clé API HERE</label>
    <input id="herekey" class="inp" type="password" autocomplete="off" placeholder="Collez votre clé ici">
@@ -1267,6 +1276,25 @@ async function traceRoute(kind,shape,kmRef){const costing=kind==='taxi'?'taxi':'
  for(const m of leg.maneuvers||[])for(const n of (m.street_names||m.begin_street_names||[]))if(streets[streets.length-1]!==n)streets.push(n);
  const km=j.trip.summary.length;if(kmRef&&Math.abs(km-kmRef)/kmRef>0.1)throw new Error('trace incohérente');
  return{km,min:j.trip.summary.time/60,coords:dec6(leg.shape),streets,traffic:false,viaZTL:true}}
+// Google Routes : on impose à Google le chemin calculé par l'outil (jusqu'à 23 points de passage « via » avec le sens de circulation),
+// et Google renvoie le temps avec le trafic prévu à la date et l'heure choisies. Google ne sait pas exclure une rue ou une zone.
+function bearing(p,q){const r=Math.PI/180,y=Math.sin((q[1]-p[1])*r)*Math.cos(q[0]*r),x=Math.cos(p[0]*r)*Math.sin(q[0]*r)-Math.sin(p[0]*r)*Math.cos(q[0]*r)*Math.cos((q[1]-p[1])*r);return (Math.atan2(y,x)/r+360)%360}
+function viaPoints(coords,n){const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+turf.distance([coords[i-1][1],coords[i-1][0]],[coords[i][1],coords[i][0]],{units:'kilometers'}));
+ const L=cum.at(-1),out=[];if(L<0.25||coords.length<3)return out;let last=-1;const k=Math.min(n,Math.max(1,Math.floor(L/0.18)));
+ for(let s=1;s<=k;s++){const t=L*s/(k+1);let i=cum.findIndex(c=>c>=t);if(i<1)i=1;if(i===last||i>=coords.length-1)continue;last=i;const p=coords[i-1],q=coords[i];out.push({lat:q[0],lon:q[1],h:Math.round(bearing(p,q))})}return out}
+async function googleTime(R,d){const key=($('#gkey').value||'').trim();if(!key)throw new Error('clé Google manquante (onglet Réglages)');
+ const c=R.coords,P=x=>({latLng:{latitude:x[0],longitude:x[1]}});
+ const body={origin:{location:P(c[0])},destination:{location:P(c.at(-1))},intermediates:viaPoints(c,23).map(v=>({via:true,location:{latLng:{latitude:v.lat,longitude:v.lon},heading:v.h}})),
+  travelMode:'DRIVE',routingPreference:'TRAFFIC_AWARE_OPTIMAL',departureTime:d.toISOString(),languageCode:'fr-FR',units:'METRIC'};
+ const call=async pref=>{body.routingPreference=pref;await throttle('google',250);
+  const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'routes.duration,routes.staticDuration,routes.distanceMeters'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));return{r,j}};
+ let {r,j}=await call('TRAFFIC_AWARE_OPTIMAL');if(!r.ok&&r.status===400)({r,j}=await call('TRAFFIC_AWARE'));
+ if(r.status===403||r.status===401)throw new Error('Clé Google refusée : vérifiez que la clé est bien copiée et que « Routes API » est activée dans le projet ('+((j.error&&j.error.message)||r.status)+')');
+ if(!r.ok||!j.routes||!j.routes[0])throw new Error((j.error&&j.error.message)||('erreur '+r.status));
+ const g=j.routes[0];R.gkm=g.distanceMeters/1000;R.gStatic=parseFloat(g.staticDuration)/60;R.min=parseFloat(g.duration)/60;R.traffic='google';
+ if(Math.abs(R.gkm-R.km)/R.km>0.15)R.gWarn=`Google a suivi un chemin un peu différent (${fmt(R.gkm,1)} km au lieu de ${fmt(R.km,1)} km) : temps à vérifier`;
+ return R}
 // Valhalla public : 100 sommets au plus pour l'ensemble des zones exclues. On simplifie les grands polygones (ZTL) de quelques mètres si besoin.
 function fitBudget(polys,max){const n=a=>a.reduce((s,p)=>s+p.length,0);if(n(polys)<=max)return polys;
  const small=polys.filter(p=>p.length<=5),big=polys.filter(p=>p.length>5);let out=big,tol=0.00003;
@@ -1306,6 +1334,7 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
  const d=parseLocal(dt);if(!d)throw new Error('date/heure invalide');
  say('Recherche des adresses…');const a=await geocode(depQ);const b=await geocode(arrQ);
  const r=rules(a,b,d);const id=engineId();const eng=id==='here'?here:valhalla;
+ if(id==='google'&&d.getTime()<Date.now()-60000)throw new Error('Google ne prévoit le trafic que pour une date à venir : choisissez une date future, ou le réglage « circulation moyenne ».');
  const polys=[...r.grenetteBoxes,...r.ztlRings];let fallback=false;
  const shorter=(x,y)=>!x?y:!y?x:(y.km<x.km-0.01?y:x);
  // Taxi 1 : le plus court (rue Grenette et ZTL permises). Taxi 2 : le plus court sans la rue Grenette (ZTL permise).
@@ -1324,6 +1353,7 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
  if(id!=='here'){
   const all=[...new Set([T1,T2,V1,V2,Z,ZV].filter(Boolean))];for(const R of all)R.min0=R.min;
   if(id==='estime'){cong=congestion(d);for(const R of all){R.min=R.min0*(1+cong);R.traffic='estime'}}
+  if(id==='google'){cong=congestion(d);say('Temps avec le trafic prévu par Google…');for(const R of [...new Set([T1,T2,V1,V2].filter(Boolean))]){try{await googleTime(R,d)}catch(e){if(/clé|refus|API/i.test(e.message))throw e;R.min=R.min0*(1+cong);R.traffic='estime';R.gWarn='Google n\'a pas répondu ('+e.message+') : circulation moyenne utilisée'}}}
   if(opts.profile){
    // écart heure par heure, le même jour, entre taxi 1 et VTC 1 ; la ZTL change le trajet VTC selon l'heure
    const hourDate=hh=>hh===d.getHours()?d:new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,30);
@@ -1334,10 +1364,10 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
     try{other=cur?await valhalla('vtc',a,b,dt,r.grenetteBoxes,{shortest:true}):await valhalla('vtc',a,b,dt,[...r.grenetteBoxes,...ztlRings()],{shortest:true})}catch(e){other=null}
     if(other)other.min0=other.min;
     if(cur&&ZV){other=shorter(other,ZV)}}
-   profile=[...Array(24).keys()].map(hh=>{const z=needZ(hh);const V=(z===cur)?V1:(other||V1);const c=id==='estime'?congestion(hourDate(hh)):0;
+   profile=[...Array(24).keys()].map(hh=>{const z=needZ(hh);const V=(z===cur)?V1:(other||V1);const c=id==='valhalla'?0:congestion(hourDate(hh));
     return{h:hh,ztl:z,c,t:T1.min0*(1+c),v:V.min0*(1+c)}})}
  }
- const engLabel=id==='here'?'HERE (trafic prévu à l\'heure de départ)':id==='estime'?`Valhalla + circulation moyenne TomTom 2025 (+${Math.round(cong*100)} % à cette heure)`:'Valhalla (sans trafic)';
+ const engLabel=id==='google'?'Valhalla et OSRM pour le tracé (règles appliquées), Google Routes pour le temps avec le trafic prévu':id==='here'?'HERE (trafic prévu à l\'heure de départ)':id==='estime'?`Valhalla + circulation moyenne TomTom 2025 (+${Math.round(cong*100)} % à cette heure)`:'Valhalla (sans trafic)';
  return{depQ,arrQ,dt,d,a,b,r,taxi:T1,vtc:V1,alts:{taxi:T2,vtc:V2},fallback,cong,profile,engId:id,eng:engLabel,at:new Date(),co2:+$('#co2').value||200};
 }
 const co2kg=(km,g)=>km*g/1000;
@@ -1396,6 +1426,7 @@ function renderResult(x){
   rule(r.decree,'stop',`Arrêté rue Grenette, du 9/12/2026 au 2/1/2027${r.decree?(r.grenetteBoxes.length?' : chaussée ouest → est retirée du réseau VTC.':' : aucune portion retirée (trajet vers l\'ouest).'):'.'}`),
   rule(r.ztl,'ztl',`ZTL de la Presqu'île (${esc(r.day)}, ${pad(x.d.getHours())} h ${pad(x.d.getMinutes())})${r.ztl?(r.ztlExcl?' : traversée interdite au VTC.':' : départ ou arrivée dans la ZTL, prise ou dépose autorisée.'):'.'}`),
   `<li><span>Départ ${r.aIn?'<b>dans</b>':'hors de'} la ZTL, arrivée ${r.bIn?'<b>dans</b>':'hors de'} la ZTL. L'itinéraire taxi ${usesGrenette(T)?'<b>emprunte</b>':'n\'emprunte pas'} la rue Grenette ; l'itinéraire VTC ${usesGrenette(V)?'<b>l\'emprunte</b>':'ne l\'emprunte pas'}.</span></li>`];
+ for(const [n,R] of [['Taxi 1',x.taxi],['Taxi 2',x.alts&&x.alts.taxi],['VTC 1',x.vtc],['VTC 2',x.alts&&x.alts.vtc]])if(R&&R.gWarn)items.push(`<li class="err">${n} : ${esc(R.gWarn)}.</li>`);
  if(x.fallback)items.push('<li class="err">Aucun itinéraire VTC trouvé en retirant toute la ZTL : calcul refait sans l\'exclusion ZTL, à vérifier.</li>');
  const row=(n,R)=>`<tr><td>${n}</td><td class="num">${fmt(R.km,2)} km</td><td class="num">${fmt(R.min,0)} min</td><td class="num">${fmt(co2kg(R.km,g),2)} kg</td></tr>`;
  const big=Math.round(dm);
@@ -1403,7 +1434,7 @@ function renderResult(x){
  <div class="verdict">
   <div class="plaque ${big<=0?'flat':''}" aria-hidden="true"><b class="num">${big>0?'+':''}${big}</b><span>min</span></div>
   <div><p class="vt">${big>0?`${big} minute${big>1?'s':''} de plus pour le VTC, par le plus court`:big<0?'Le VTC n\'est pas plus long ici':'Aucun écart de temps'}</p>
-  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'} ${T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}${x.alts&&x.alts.vtc&&Math.abs(x.alts.vtc.km-V.km)>0.05?` Par son trajet le plus rapide (VTC 2), le VTC met ${fmt(Math.abs(x.alts.vtc.min-T.min),0)} min de ${x.alts.vtc.min>=T.min?'plus':'moins'} que le taxi 1, pour ${fmt(x.alts.vtc.km,1)} km.`:''}</p></div>
+  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'} ${T.traffic==='google'?'Avec le trafic prévu par Google pour ce jour et cette heure.':T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}${x.alts&&x.alts.vtc&&Math.abs(x.alts.vtc.km-V.km)>0.05?` Par son trajet le plus rapide (VTC 2), le VTC met ${fmt(Math.abs(x.alts.vtc.min-T.min),0)} min de ${x.alts.vtc.min>=T.min?'plus':'moins'} que le taxi 1, pour ${fmt(x.alts.vtc.km,1)} km.`:''}</p></div>
  </div>
  <ul class="routes">
   <li class="rt taxi"><span class="badge">1</span><div class="rn">Taxi 1<small>le plus court${usesGrenette(T)?', par la rue Grenette':crossesZTL(T)?', par les rues de la ZTL':''}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
@@ -1433,7 +1464,7 @@ function altRow(x,k){const A=x.alts&&x.alts[k];if(!x.alts)return '';const main=k
  return `<li class="rt alt ${k}"><span class="badge">2</span><div class="rn">${name}<small>${sub}</small></div><div class="rm"><b class="num">${fmt(A.min,0)} min</b><span class="num">${fmt(A.km,1)} km</span></div></li>`}
 function profHTML(x){const P=x.profile;if(!P)return '';
  const g=P.map(p=>p.v-p.t),mx=Math.max(1,...g),hc=x.d.getHours(),best=g.indexOf(Math.max(...g));
- const lab=x.engId==='estime'?'avec la circulation moyenne de chaque heure':'sans trafic';
+ const lab=x.engId==='valhalla'?'sans trafic':x.engId==='google'?'avec la circulation moyenne de chaque heure (estimation TomTom ; seule l\'heure choisie est calculée par Google)':'avec la circulation moyenne de chaque heure';
  return `<div class="prof"><h3>L'écart selon l'heure, ce ${esc(JOURS[x.d.getDay()])}</h3>
  <p>Minutes de plus pour le VTC, ${lab}. Le plus fort : <b>${sgn(Math.max(...g),0)} min vers ${best} h</b>. Cliquez sur une heure pour la calculer.</p>
  <div class="bars" role="list">${P.map((p,i)=>`<button type="button" role="listitem" class="${p.ztl?'z':''} ${p.h===hc?'cur':''}" data-h="${p.h}" title="${p.h} h : ${sgn(g[i],0)} min pour le VTC (taxi ${fmt(p.t,0)} min, VTC ${fmt(p.v,0)} min)${p.ztl?', ZTL active':''}" aria-label="${p.h} heures : ${sgn(g[i],0)} minutes"><i style="height:${Math.max(2,100*Math.max(0,g[i])/mx).toFixed(1)}%"></i></button>`).join('')}</div>
@@ -1452,7 +1483,7 @@ if(['liste','methode','params'].includes(location.hash.slice(1)))show(location.h
 /* ---------- Un trajet ---------- */
 function ctx(){const d=parseLocal($('#dt').value);if(!d){$('#ctx').innerHTML='';return}const z=ztlActive(d),g=decreeActive(d);
  $('#ctx').innerHTML=`<span class="chip">${esc(dtLabel(d))}</span><span class="chip ${z?'ztl':''}"><i></i>ZTL ${z?'active':'inactive'}</span><span class="chip ${g?'stop':''}"><i></i>Arrêté Grenette ${g?'en vigueur':'pas en vigueur'}</span>${trafficChip(d)}`;drawGrenette()}
-function trafficChip(d){const id=engineId();if(id==='here')return '<span class="chip t1"><i></i>Trafic prévu (HERE)</span>';if(id!=='estime')return '<span class="chip"><i></i>Sans trafic</span>';
+function trafficChip(d){const id=engineId();if(id==='google')return '<span class="chip t1"><i></i>Trafic prévu (Google)</span>';if(id==='here')return '<span class="chip t1"><i></i>Trafic prévu (HERE)</span>';if(id!=='estime')return '<span class="chip"><i></i>Sans trafic</span>';
  const c=Math.round(congestion(d)*100);return `<span class="chip ${c>=60?'t3':c>=30?'t2':'t1'}" title="Circulation moyenne à Lyon à cette heure, TomTom 2025"><i></i>Circulation +${c} %</span>`}
 $('#dt').oninput=ctx;
 let pickFor=null;
@@ -1518,13 +1549,17 @@ $('#dlcsv').onclick=()=>{const g=+$('#co2').value||200;const q=v=>'"'+String(v).
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='comparaison-taxi-vtc.csv';document.body.appendChild(a);a.click();a.remove()};
 
 /* ---------- Réglages ---------- */
-$('#eng').onchange=()=>{$('#herebox').hidden=$('#eng').value!=='here';ls.set('eng',$('#eng').value);ctx()};
+$('#eng').onchange=()=>{$('#herebox').hidden=$('#eng').value!=='here';$('#gbox').hidden=$('#eng').value!=='google';ls.set('eng',$('#eng').value);ctx()};
+$('#gkey').oninput=()=>ls.set('gkey',$('#gkey').value.trim());
+$('#gtest').onclick=async()=>{const st=$('#st6');st.textContent='Test en cours…';const d=new Date(Date.now()+86400000);d.setHours(18,0,0,0);
+ try{const R={coords:[[45.76229,4.82871],[45.7634,4.85042]],km:2.5};await googleTime(R,d);st.innerHTML=`<span class="ok">La clé fonctionne.</span> Exemple, Pub Danois → Halles Paul Bocuse demain à 18 h : ${fmt(R.min,0)} min avec le trafic prévu par Google (${fmt(R.gStatic,0)} min sans trafic).`}
+ catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}};
 $('#herekey').oninput=()=>ls.set('herekey',$('#herekey').value.trim());
 $('#co2').onchange=()=>ls.set('co2',$('#co2').value);
 $('#heretest').onclick=async()=>{const st=$('#st5');st.textContent='Test en cours…';
  try{const R=await here('taxi',{lat:45.76229,lon:4.82871},{lat:45.7634,lon:4.85042},$('#dt').value||'2026-12-19T19:15',[]);st.innerHTML=`<span class="ok">La clé fonctionne.</span> Exemple, Pub Danois → Halles Paul Bocuse en taxi : ${fmt(R.min,0)} min avec le trafic prévu.`}
  catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}};
-{const e=ls.get('eng');if(e){$('#eng').value=e;$('#herebox').hidden=e!=='here'}const k=ls.get('herekey');if(k)$('#herekey').value=k;const c=ls.get('co2');if(c)$('#co2').value=c;const l=ls.get('last');if(l){$('#dep').value=l.dep;$('#arr').value=l.arr;$('#dt').value=l.dt}}
+{const e=ls.get('eng');if(e){$('#eng').value=e;$('#herebox').hidden=e!=='here';$('#gbox').hidden=e!=='google'}const gk=ls.get('gkey');if(gk)$('#gkey').value=gk;const k=ls.get('herekey');if(k)$('#herekey').value=k;const c=ls.get('co2');if(c)$('#co2').value=c;const l=ls.get('last');if(l){$('#dep').value=l.dep;$('#arr').value=l.arr;$('#dt').value=l.dt}}
 $('#ztledit').onclick=toggleEdit;
 $('#ztlsave').onclick=()=>{ls.set('ztl_v2',ZTL);if(editing)toggleEdit();$('#st4').textContent='Tracé enregistré dans ce navigateur.'};
 $('#ztlreset').onclick=()=>{ZTL=JSON.parse(JSON.stringify(ZTL_DEFAULT));ls.set('ztl_v2',null);if(editing)toggleEdit();drawZTL();$('#st4').textContent='Tracé officiel rétabli.'};
