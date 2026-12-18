@@ -517,6 +517,9 @@ async function googleTime(R,d){const key=($('#gkey').value||'').trim();if(!key)t
   const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'routes.duration,routes.staticDuration,routes.distanceMeters'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));return{r,j}};
  let {r,j}=await call('TRAFFIC_AWARE_OPTIMAL');if(!r.ok&&r.status===400)({r,j}=await call('TRAFFIC_AWARE'));
+ const gm=(j.error&&j.error.message)||'';if(/API key not valid/i.test(gm))throw new Error('Clé Google invalide : vérifiez qu\'elle est copiée en entier, sans espace.');
+ if(/not been used|disabled|not enabled/i.test(gm))throw new Error('Clé Google refusée : activez « Routes API » dans le projet Google Cloud, puis réessayez dans quelques minutes.');
+ if(/billing/i.test(gm))throw new Error('Clé Google refusée : le compte de facturation (avec les crédits associations) n\'est pas encore relié au projet.');
  if(r.status===403||r.status===401)throw new Error('Clé Google refusée : vérifiez que la clé est bien copiée et que « Routes API » est activée dans le projet ('+((j.error&&j.error.message)||r.status)+')');
  if(!r.ok||!j.routes||!j.routes[0])throw new Error((j.error&&j.error.message)||('erreur '+r.status));
  const g=j.routes[0];R.gkm=g.distanceMeters/1000;R.gStatic=parseFloat(g.staticDuration)/60;R.min=parseFloat(g.duration)/60;R.traffic='google';
