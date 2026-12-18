@@ -691,7 +691,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* ---------- Carte plein écran ---------- */
 #app{position:fixed;inset:0}
 #map{position:absolute;inset:0;background:#e9e6df;z-index:0}
-.tiles-soft{filter:saturate(.5) contrast(.93) brightness(1.05)}
+.tiles-soft{filter:saturate(.38) contrast(.9) brightness(1.06)}
 .leaflet-container{font:inherit}
 .leaflet-control-attribution{font-size:11px;background:rgba(255,255,255,.85)!important}
 .leaflet-bar{border:0!important;box-shadow:var(--shadow)!important;border-radius:var(--r-ctl)!important;overflow:hidden}
@@ -896,7 +896,7 @@ body.fiche .tiles-soft{filter:none}
    <button type="button" class="ghost" id="print">Imprimer ou PDF</button>
    <button type="button" class="ghost" id="png">Image PNG</button>
   </div>
-  <p class="note" id="fnote">Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » sans la rue Grenette (sens ouest → est) pendant l'arrêté, et sans la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires, sauf si le VTC y prend ou y dépose un client. Temps calculés sans trafic, sauf avec HERE. CO2 = distance × facteur d'émission (estimation).</p>
+  <p class="note" id="fnote" hidden>Méthode : itinéraires calculés avec le moteur Valhalla sur les données OpenStreetMap. Taxi : profil « taxi ». VTC : profil « voiture » sans la rue Grenette (sens ouest → est) pendant l'arrêté, et sans la ZTL de la Presqu'île (périmètre officiel de la Métropole de Lyon, annexe 1 de l'arrêté n° 2026-ZTL-003) pendant ses horaires, sauf si le VTC y prend ou y dépose un client. Temps calculés sans trafic, sauf avec HERE. CO2 = distance × facteur d'émission (estimation).</p>
  </div>
 </section>
 
@@ -1184,7 +1184,7 @@ function inZTL(pt){try{const p=turf.point([pt.lon,pt.lat]);if(turf.booleanPointI
 function grenetteBoxes(eastboundOnlyWays,includeTwoWay){
  const out=[];
  for(const w of OSM.grenette){const d=wayDir(w);if(d==='W')continue;if(d==='B'&&!includeTwoWay)continue;
-  const g=w.geometry;for(let i=0;i<g.length-1;i++){const a=g[i],b=g[i+1];const len=turf.distance([a.lon,a.lat],[b.lon,b.lat],{units:'kilometers'})*1000;if(len<9)continue;
+  const g=w.geometry;for(let i=0;i<g.length-1;i++){const a=g[i],b=g[i+1];const len=turf.distance([a.lon,a.lat],[b.lon,b.lat],{units:'kilometers'})*1000;if(len<15)continue;
    const m=[(a.lon+b.lon)/2,(a.lat+b.lat)/2],dl=0.000035,dn=0.00005;out.push([[m[0]-dn,m[1]-dl],[m[0]+dn,m[1]-dl],[m[0]+dn,m[1]+dl],[m[0]-dn,m[1]+dl],[m[0]-dn,m[1]-dl]].map(c=>[+c[0].toFixed(6),+c[1].toFixed(6)]))}}
  return out;
 }
@@ -1214,9 +1214,14 @@ function dec6(s){let i=0,la=0,lo=0;const o=[];while(i<s.length){for(let k=0;k<2;
 const FT='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function flexDec(s){let i=0;const un=()=>{let r=0,sh=0,v;do{v=FT.indexOf(s[i++]);r+=(v&31)*2**sh;sh+=5}while(v&32);return r};const sg=()=>{const u=un();return u%2?-(u+1)/2:u/2};un();const h=un();const p=10**(h&15),td=(h>>4)&7;let la=0,lo=0;const o=[];while(i<s.length){la+=sg();lo+=sg();if(td)sg();o.push([la/p,lo/p])}return o}
 
+// Valhalla public : 100 sommets au plus pour l'ensemble des zones exclues. On simplifie les grands polygones (ZTL) de quelques mètres si besoin.
+function fitBudget(polys,max){const n=a=>a.reduce((s,p)=>s+p.length,0);if(n(polys)<=max)return polys;
+ const small=polys.filter(p=>p.length<=5),big=polys.filter(p=>p.length>5);let out=big,tol=0.00003;
+ while(tol<0.003){out=big.map(r=>turf.simplify(turf.polygon([r]),{tolerance:tol,highQuality:true}).geometry.coordinates[0]);if(small.length*5+n(out)<=max)break;tol*=1.4}
+ return [...small,...out]}
 async function valhalla(kind,a,b,dt,polys){
  const body={locations:[{lat:a.lat,lon:a.lon},{lat:b.lat,lon:b.lon}],costing:kind==='taxi'?'taxi':'auto',units:'kilometers',language:'fr-FR',date_time:{type:1,value:dt}};
- if(polys&&polys.length)body.exclude_polygons=polys;
+ if(polys&&polys.length)body.exclude_polygons=fitBudget(polys,100);
  await throttle('val',1100);
  let r;try{r=await fetch(VAL+'/route?json='+encodeURIComponent(JSON.stringify(body)))}catch(e){throw new Error('serveur Valhalla injoignable ('+e.message+')')}
  const j=await r.json().catch(()=>({}));
@@ -1295,7 +1300,6 @@ function drawResult(x){gR.clearLayers();gE.clearLayers();
 
 /* ---------- Affichage d'un résultat ---------- */
 let CUR=null;
-const via=R=>{const k=R.streets.find(n=>/grenette|bellecour|croix-rousse|tunnel|rue de la barre/i.test(n));return k?'par '+k:(R.streets.length>1?'par '+R.streets[1]:'')};
 function renderResult(x){
  CUR=x;const g=x.co2;const T=x.taxi,V=x.vtc;const dk=V.km-T.km,dm=V.min-T.min,dc=co2kg(V.km,g)-co2kg(T.km,g);const r=x.r;
  const ratio=T.km>0?V.km/T.km:1;
@@ -1316,8 +1320,8 @@ function renderResult(x){
   <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'}${T.traffic?' Avec le trafic prévu.':' Sans trafic.'}</p></div>
  </div>
  <ul class="routes">
-  <li class="rt taxi"><span class="badge">TAXI</span><div class="rn">Taxi<small>${esc(via(T))}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
-  <li class="rt vtc"><span class="badge">VTC</span><div class="rn">VTC<small>${esc(via(V))}</small></div><div class="rm"><b class="num">${fmt(V.min,0)} min</b><span class="num">${fmt(V.km,1)} km</span></div></li>
+  <li class="rt taxi"><span class="badge">TAXI</span><div class="rn">Taxi<small>${usesGrenette(T)?'par la rue Grenette':'itinéraire le plus rapide'}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
+  <li class="rt vtc"><span class="badge">VTC</span><div class="rn">VTC<small>${r.ztlExcl?'contourne la ZTL':r.decree&&r.grenetteBoxes.length?'sans la rue Grenette':'itinéraire le plus rapide'}</small></div><div class="rm"><b class="num">${fmt(V.min,0)} min</b><span class="num">${fmt(V.km,1)} km</span></div></li>
  </ul>
  <div class="dist" aria-label="Distances comparées">
   <div class="t"><span>Taxi</span><em style="width:${(100*T.km/Math.max(V.km,T.km)).toFixed(1)}%"></em><span class="num">${fmt(T.km,2)} km</span></div>
@@ -1328,7 +1332,7 @@ function renderResult(x){
   <tr class="tot"><td>Écart VTC − taxi</td><td class="num">${sgn(dk,2)} km<br><small>${pct(dk,T.km)}</small></td><td class="num">${sgn(dm,0)} min<br><small>${pct(dm,T.min)}</small></td><td class="num">${sgn(dc,2)} kg<br><small>${pct(dc,co2kg(T.km,g))}</small></td></tr></tbody></table>
  <details open><summary>Règles appliquées</summary><ul class="rules">${items.join('')}</ul></details>
  <details><summary>Rues empruntées</summary><p class="streets"><b>Taxi</b> : ${esc(T.streets.slice(0,14).join(' → '))}</p><p class="streets"><b>VTC</b> : ${esc(V.streets.slice(0,18).join(' → '))}</p></details>`;
- $('#exports').hidden=false;
+ $('#exports').hidden=false;$('#fnote').hidden=false;
  drawResult(x);
 }
 
@@ -1426,7 +1430,7 @@ async function loadOSM(force){
 }
 $('#osmre').onclick=()=>loadOSM(true);
 
-ctx();drawZTL();drawGrenette();renderOSM();loadOSM(false);valStatus();
+ctx();drawZTL();drawGrenette();renderOSM();map.fitBounds(L.polygon(ZTL).getBounds(),fitPad());loadOSM(false);valStatus();
 window.__app={compare,rules,ztlActive,decreeActive,parseCSV,flexDec,dec6,renderResult,here,OSM:()=>OSM};
 }
 </script>
