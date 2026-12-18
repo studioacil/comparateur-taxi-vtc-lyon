@@ -604,7 +604,12 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
  return{depQ,arrQ,dt,d,a,b,r,taxi:T1,vtc:V1,alts:{taxi:T2,vtc:V2},fallback,cong,profile,note,gref,engId:id,eng:engLabel,at:new Date(),co2:+$('#co2').value||200};
 }
 const co2kg=(km,g)=>km*g/1000;
-const usesGrenette=x=>x.streets.some(s=>/grenette/i.test(s));
+const usesGrenette=x=>{if(x.streets.some(s=>/grenette/i.test(s)))return true;
+ // le nom manque parfois sur un tronçon : on mesure la longueur du trajet qui longe la rue Grenette (à moins de 8 m)
+ try{const lines=OSM.grenette.map(w=>turf.lineString(w.geometry.map(p=>[p.lon,p.lat])));let along=0;
+  for(let i=1;i<x.coords.length;i++){const a=x.coords[i-1],b=x.coords[i],m=turf.point([(a[1]+b[1])/2,(a[0]+b[0])/2]);
+   if(lines.some(l=>turf.pointToLineDistance(m,l,{units:'kilometers'})<0.008))along+=turf.distance([a[1],a[0]],[b[1],b[0]],{units:'kilometers'})}
+  return along>=0.08}catch(e){return false}};
 const crossesZTL=x=>{try{return x.coords.some(([la,lo])=>inZTL({lat:la,lon:lo}))}catch(e){return false}};
 
 
@@ -731,8 +736,8 @@ $('#f1').onsubmit=async e=>{e.preventDefault();const st=$('#st1');$('#go').disab
 
 /* ---------- Fiche : impression et image ---------- */
 function tilesReady(ms=4000){return new Promise(res=>{let done=false;const end=()=>{if(!done){done=true;res()}};tl.once('load',()=>setTimeout(end,250));setTimeout(end,ms)})}
-async function enterFiche(){document.body.classList.add('fiche');map.invalidateSize();if(LASTB)map.fitBounds(LASTB,{padding:[24,24],animate:false});await tilesReady()}
-function exitFiche(){document.body.classList.remove('fiche');setTimeout(refit,60)}
+async function enterFiche(){document.querySelectorAll('#res details').forEach(d=>{d.dataset.wasOpen=d.open?'1':'';d.open=true});document.body.classList.add('fiche');map.invalidateSize();if(LASTB)map.fitBounds(LASTB,{padding:[24,24],animate:false});await tilesReady()}
+function exitFiche(){document.querySelectorAll('#res details').forEach(d=>{d.open=d.dataset.wasOpen==='1'});document.body.classList.remove('fiche');setTimeout(refit,60)}
 $('#print').onclick=async()=>{if(!CUR)return;$('#st1').textContent='Préparation de la fiche…';await enterFiche();$('#st1').textContent='';window.print()};
 window.addEventListener('afterprint',()=>{if(document.body.classList.contains('fiche'))exitFiche()});
 // Image PNG : html2canvas place mal la couche SVG de Leaflet (décalage des tracés).
