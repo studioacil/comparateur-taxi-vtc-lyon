@@ -569,6 +569,7 @@ async function compare(depQ,arrQ,dt,say=()=>{},opts={}){
 }
 const co2kg=(km,g)=>km*g/1000;
 const usesGrenette=x=>x.streets.some(s=>/grenette/i.test(s));
+const crossesZTL=x=>{try{return x.coords.some(([la,lo])=>inZTL({lat:la,lon:lo}))}catch(e){return false}};
 
 
 /* ---------- Carte ---------- */
@@ -629,12 +630,12 @@ function renderResult(x){
  <div class="verdict">
   <div class="plaque ${big<=0?'flat':''}" aria-hidden="true"><b class="num">${big>0?'+':''}${big}</b><span>min</span></div>
   <div><p class="vt">${big>0?`${big} minute${big>1?'s':''} de plus pour le VTC, par le plus court`:big<0?'Le VTC n\'est pas plus long ici':'Aucun écart de temps'}</p>
-  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'} ${T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}${x.alts&&x.alts.vtc&&Math.abs(x.alts.vtc.km-V.km)>0.05?` Par son trajet le plus rapide (VTC 2), le VTC met ${sgn(x.alts.vtc.min-T.min,0)} min de plus que le taxi 1, pour ${fmt(x.alts.vtc.km,1)} km.`:''}</p></div>
+  <p class="vs">${dk>0.05?`${fmt(dk,1)} km de détour : le VTC roule ${fmt(ratio,1)} fois la distance du taxi.`:'Même distance pour les deux.'} ${T.traffic==='estime'?`Circulation moyenne de cette heure : +${Math.round(x.cong*100)} % sur les temps.`:T.traffic?'Avec le trafic prévu (HERE).':'Sans trafic.'}${x.alts&&x.alts.vtc&&Math.abs(x.alts.vtc.km-V.km)>0.05?` Par son trajet le plus rapide (VTC 2), le VTC met ${fmt(Math.abs(x.alts.vtc.min-T.min),0)} min de ${x.alts.vtc.min>=T.min?'plus':'moins'} que le taxi 1, pour ${fmt(x.alts.vtc.km,1)} km.`:''}</p></div>
  </div>
  <ul class="routes">
-  <li class="rt taxi"><span class="badge">1</span><div class="rn">Taxi 1<small>le plus court${T.viaZTL?', par les rues de la ZTL':usesGrenette(T)?', par la rue Grenette':''}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
+  <li class="rt taxi"><span class="badge">1</span><div class="rn">Taxi 1<small>le plus court${usesGrenette(T)?', par la rue Grenette':crossesZTL(T)?', par les rues de la ZTL':''}</small></div><div class="rm"><b class="num">${fmt(T.min,0)} min</b><span class="num">${fmt(T.km,1)} km</span></div></li>
   ${altRow(x,'taxi')}
-  <li class="rt vtc"><span class="badge">1</span><div class="rn">VTC 1<small>le plus court${V.viaZTL?', par les rues de la ZTL (ouverte à cette heure)':r.ztlExcl?', en contournant la ZTL':', sans la rue Grenette'}</small></div><div class="rm"><b class="num">${fmt(V.min,0)} min</b><span class="num">${fmt(V.km,1)} km</span></div></li>
+  <li class="rt vtc"><span class="badge">1</span><div class="rn">VTC 1<small>le plus court${crossesZTL(V)?', par les rues de la ZTL (permis à cette heure)':r.ztlExcl?', en contournant la ZTL':', sans la rue Grenette'}</small></div><div class="rm"><b class="num">${fmt(V.min,0)} min</b><span class="num">${fmt(V.km,1)} km</span></div></li>
  ${altRow(x,'vtc')}
  </ul>
  <div class="dist" aria-label="Distances comparées">
@@ -655,7 +656,7 @@ function altRow(x,k){const A=x.alts&&x.alts[k];if(!x.alts)return '';const main=k
  const name=k==='taxi'?'Taxi 2':'VTC 2',what=k==='taxi'?'le plus court sans la rue Grenette':'le plus rapide';
  if(!A)return `<li class="rt alt ${k}"><span class="badge">2</span><div class="rn">${name}<small>${what} : non calculable</small></div><div class="rm"></div></li>`;
  const same=Math.abs(A.km-main.km)<0.05;
- const sub=same?`${what}, même trajet que ${name.replace('2','1')}`:`${what}${A.viaZTL?', par les rues de la ZTL':''} : ${sgn(A.min-main.min,0)} min, ${sgn(A.km-main.km,1)} km par rapport à ${name.replace('2','1')}`;
+ const sub=same?`${what}, même trajet que ${name.replace('2','1')}`:`${what}${crossesZTL(A)?', par les rues de la ZTL':''} : ${sgn(A.min-main.min,0)} min, ${sgn(A.km-main.km,1)} km par rapport à ${name.replace('2','1')}`;
  return `<li class="rt alt ${k}"><span class="badge">2</span><div class="rn">${name}<small>${sub}</small></div><div class="rm"><b class="num">${fmt(A.min,0)} min</b><span class="num">${fmt(A.km,1)} km</span></div></li>`}
 function profHTML(x){const P=x.profile;if(!P)return '';
  const g=P.map(p=>p.v-p.t),mx=Math.max(1,...g),hc=x.d.getHours(),best=g.indexOf(Math.max(...g));
